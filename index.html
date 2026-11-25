@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>דיבור של אמת</title>
+<meta name="description" content="חיזוקים מדברי רבי נחמן מברסלב לאורך היום">
+<meta name="theme-color" content="#fff8ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="דיבור של אמת">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, joyful, devotional — a pocket of light in the day
+   IDEA: a hand-painted folk mandala that turns slowly above a saying, like a mizrach papercut
+   PICTURE: a unique living mandala for every saying, painted in code
+   COLOUR and TYPE: saffron, pomegranate, turquoise, indigo, gold; Frank Ruhl Libre + Rubik
+   LAYOUT: one iPhone, centred; the app inside is the whole page */
+:root{color-scheme:light dark;--bg:light-dark(#f6e3c4,#1a1530);--ink:light-dark(#2a1d14,#f3e8d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(circle at 20% 10%,light-dark(#ffcf7a,#3b2a6b),transparent 55%),radial-gradient(circle at 85% 90%,light-dark(#f2917a,#5a1f3a),transparent 50%),var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.scr{position:relative;width:100%;max-width:520px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;padding-top:env(safe-area-inset-top);box-shadow:0 0 40px rgba(120,50,10,.15);background:#fff8ec;color:#2a1d14;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 22px 10px}
+.top h1{margin:0;font:900 26px/1 "Frank Ruhl Libre",serif;color:#a3261d}
+.bsd{font:700 13px "Frank Ruhl Libre",serif;color:#7a5a3a}
+.views{flex:1;overflow:hidden;position:relative}
+.view{position:absolute;inset:0;overflow-y:auto;padding:0 18px 20px;display:none}
+.view.on{display:block}
+.card{border-radius:28px;overflow:hidden;background:#fffdf7;box-shadow:0 14px 34px rgba(120,50,10,.18),0 0 0 1px rgba(160,90,30,.12)}
+.art{position:relative;height:270px;overflow:hidden}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.spin{transform-box:view-box;transform-origin:180px 175px;animation:sp 140s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.words{padding:14px 22px 18px;text-align:center}
+.q{font:700 22px/1.5 "Frank Ruhl Libre",serif;margin:6px 0 8px;text-wrap:balance;color:#2a1d14}
+.q.long{font-size:18px}.q.xl{font-size:16px}
+.src{font-size:13px;color:#8a5a2b}
+.ded{margin:12px auto 0;display:inline-flex;align-items:center;gap:7px;font:500 13px Rubik;color:#7a3a10;background:#fbe9cf;border-radius:14px;padding:6px 12px;text-wrap:balance}
+.ded svg{width:14px;height:18px;flex:none}
+.acts{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.btn{height:48px;border-radius:24px;border:0;font:500 16px Rubik;cursor:pointer;padding:0 20px;display:inline-flex;align-items:center;gap:8px}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible{outline:3px solid #1f8a8a;outline-offset:2px}
+.main{background:linear-gradient(135deg,#c8352b,#e8732b);color:#fff;flex:1;justify-content:center;box-shadow:0 6px 16px rgba(200,53,43,.35)}
+.ghost{background:#fbe9cf;color:#7a3a10;justify-content:center}
+.icon{width:48px;padding:0;justify-content:center;background:#fbe9cf;color:#a3261d}
+.icon.fav{background:#c8352b;color:#fff}
+.icon svg{width:22px;height:22px}
+.tabs{flex:none;display:flex;justify-content:space-around;padding:8px 6px calc(10px + env(safe-area-inset-bottom));background:#fff3df;border-top:1px solid #f0d9b5}
+.tab{background:none;border:0;font:500 11px Rubik;color:#9a7a5a;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;min-height:44px;cursor:pointer}
+.tab svg{width:24px;height:24px}
+.tab.on{color:#c8352b}
+h2{font:900 24px/1.1 "Frank Ruhl Libre",serif;margin:6px 0 12px;color:#2a1d14}
+.box{background:#fffdf7;border-radius:20px;padding:14px 16px;margin-bottom:12px;box-shadow:0 0 0 1px #f0d9b5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}
+.lbl{font-weight:500;display:block}
+.sub{font-size:13px;color:#8a6a4a}
+.sw{position:relative;width:52px;height:32px;flex:none}.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:16px;background:#ddc8a8;transition:.2s}.sw span::after{content:"";position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:.2s}
+.sw input:checked+span{background:#1f8a8a}.sw input:checked+span::after{right:23px}
+.sw input:focus-visible+span{outline:3px solid #c8352b;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid #e6c99c;background:#fff;font:500 14px Rubik;color:#6a4a2a;cursor:pointer}
+.chip.on{background:#1f8a8a;border-color:#1f8a8a;color:#fff}
+select,input[type=text],input[type=tel],textarea{font:16px Rubik;border:1.5px solid #e6c99c;border-radius:14px;padding:10px 12px;background:#fff;color:#2a1d14;width:100%}
+select{width:auto;height:44px}
+textarea{min-height:70px;resize:vertical}
+.fld{margin-top:12px}
+.times{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.times b{font:500 13px Rubik;background:#fbe9cf;color:#8a3a1a;border-radius:10px;padding:4px 9px;white-space:nowrap}
+.mini{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #f0d9b5;cursor:pointer}
+.mini:last-child{border:0}
+.dot{width:44px;height:44px;border-radius:50%;flex:none;overflow:hidden}
+.mini p{margin:0;font:500 16px/1.45 "Frank Ruhl Libre",serif}
+.empty{text-align:center;color:#8a6a4a;padding:30px 10px}
+.note{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;z-index:50;background:rgba(255,250,240,.93);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:24px;padding:12px 14px;display:flex;gap:11px;box-shadow:0 10px 30px rgba(0,0,0,.25);transform:translateY(-140%);transition:transform .5s cubic-bezier(.2,.9,.3,1.2);cursor:pointer}
+.note.on{transform:none}
+.note .ap{width:40px;height:40px;border-radius:10px;flex:none;overflow:hidden}
+.note .t{display:flex;justify-content:space-between;font:600 14px Rubik}.note .t span{font-weight:400;color:#8a7a6a;font-size:13px}
+.note p{margin:2px 0 0;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.big{position:absolute;inset:0;z-index:45;background:rgba(30,15,40,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:64px 16px 36px;opacity:0;pointer-events:none;transition:opacity .35s}
+.big.on{opacity:1;pointer-events:auto}
+.big .card{width:100%;max-height:100%;overflow-y:auto;transform:scale(.9) translateY(20px);transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.big.on .card{transform:none}
+.big .art{height:300px}
+.big .hd{font:500 13px Rubik;color:#8a5a2b}
+.toast{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);background:#2a1d14;color:#fff;padding:8px 18px;border-radius:18px;font-size:14px;opacity:0;transition:.3s;z-index:61;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+.fade{animation:fd .5s ease}
+@keyframes fd{from{opacity:0;transform:translateY(8px)}}
+.req{border-bottom:1px solid #f0d9b5;padding:10px 0}.req:last-child{border:0}
+.req b{font:700 16px "Frank Ruhl Libre",serif}
+.tag{display:inline-block;font-size:12px;border-radius:8px;padding:2px 8px;background:#e8f4f2;color:#1f6f6a;margin-inline-start:6px}
+.tag.wait{background:#fdeccf;color:#8a5a1a}
+.prev{display:flex;justify-content:center}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}.note,.big,.big .card{transition:none}.spin{animation:none}}
+.load{text-align:center;color:#8a6a4a;padding:40px 0}
+</style>
+</head>
+<body>
+<div class="scr" id="scr">
+  <div class="note" id="note" role="button" tabindex="0" aria-label="פתח חיזוק">
+    <div class="ap" id="noteIcon"></div>
+    <div style="flex:1"><div class="t">דיבור של אמת <span>עכשיו</span></div><p id="noteTxt"></p></div>
+  </div>
+  <div class="big" id="big" role="dialog" aria-label="חיזוק">
+    <div class="card">
+      <div class="art" id="bigArt"></div>
+      <div class="words">
+        <div class="hd">דיבור של אמת · חיזוק לרגע הזה</div>
+        <p class="q" id="bigQ"></p>
+        <div class="src" id="bigSrc"></div>
+        <div id="bigDed"></div>
+        <div class="acts">
+          <button class="btn icon" id="bigFav" aria-label="שמור למועדפים"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.4 5 6.8 5c2 0 3.5 1.1 4.2 2.4h2C13.7 6.1 15.2 5 17.2 5c3.4 0 5.6 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg></button>
+          <button class="btn main" id="bigClose">אמן, תודה</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="top"><h1>דיבור של אמת</h1><span class="bsd">בס״ד</span></div>
+    <div class="views">
+    <section class="view on" id="v-home">
+      <div class="card fade" id="card">
+        <div class="art" id="art"></div>
+        <div class="words">
+          <p class="q" id="q"></p>
+          <div class="src" id="src"></div>
+          <div id="ded"></div>
+        </div>
+      </div>
+      <div class="acts">
+        <button class="btn icon" id="favBtn" aria-label="שמור למועדפים"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.4 5 6.8 5c2 0 3.5 1.1 4.2 2.4h2C13.7 6.1 15.2 5 17.2 5c3.4 0 5.6 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg></button>
+        <button class="btn main" id="nextBtn">עוד חיזוק</button>
+        <button class="btn icon" id="shareBtn" aria-label="העתק לשיתוף"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg></button>
+      </div>
+    </section>
+    <section class="view" id="v-lib">
+      <h2>כל הדיבורים</h2>
+      <input type="text" id="search" placeholder="חיפוש מילה…" aria-label="חיפוש" style="margin-bottom:10px">
+      <div class="chips" id="topics" style="margin:0 0 12px"></div>
+      <div class="box" id="libList"></div>
+      <div class="sub" style="text-align:center">מתוך ליקוטי מוהר״ן, ספר המידות וסיפורי מעשיות · הנוסח מספריא, נחלת הכלל</div>
+    </section>
+    <section class="view" id="v-ded">
+      <h2>הקדשת חיזוקים</h2>
+      <div class="sub" style="margin:-4px 0 12px">החיזוקים של יום שלם יוקדשו לשם שתבחרו, ויופיעו כך אצל כל המשתמשים.</div>
+      <form class="box" id="dedForm">
+        <span class="lbl">ההקדשה</span>
+        <div class="chips" id="dedType"></div>
+        <div class="fld"><label class="lbl" for="dName">שם</label><input type="text" id="dName" placeholder="פלוני בן פלונית" required></div>
+        <div class="fld"><label class="lbl" for="dDate">באיזה יום?</label><select id="dDate" style="width:100%"></select></div>
+        <div class="fld"><label class="lbl" for="dFrom">שם המקדיש (לא חובה)</label><input type="text" id="dFrom" placeholder="המשפחה"></div>
+        <div class="fld"><label class="lbl" for="dPhone">טלפון לעדכון (לא חובה)</label><input type="tel" id="dPhone" placeholder="050-0000000" dir="ltr" style="text-align:right"></div>
+        <div class="fld"><span class="lbl">כך זה ייראה:</span><div class="prev" id="dPrev"></div></div>
+        <button class="btn main" type="submit" style="width:100%;margin-top:14px">שליחת בקשת הקדשה</button>
+      </form>
+      <div class="box"><span class="lbl">ההקדשות שלי</span><div id="myDed"></div></div>
+    </section>
+    <section class="view" id="v-admin">
+      <div class="row" style="margin:4px 0 6px"><h2 style="margin:0">ניהול הקדשות</h2><button class="chip" id="logout">יציאה</button></div>
+      <div class="sub" style="margin:0 0 10px" id="adminWho">רק המנהל רואה את המסך הזה</div>
+      <div class="box"><div class="row"><div><span class="lbl">דיבורים בשרת</span><div class="sub" id="sayCount">…</div></div><button class="btn ghost" id="seedBtn" style="flex:none;height:40px">העלאה לשרת</button></div></div>
+      <div class="box" id="admin"></div>
+    </section>
+    <section class="view" id="v-login">
+      <div style="text-align:center;padding:40px 10px">
+        <h2>כניסת מנהל</h2>
+        <div class="sub" style="margin-bottom:20px">הכניסה רק לחשבון הגוגל של המנהל. כל משתמש אחר יקבל ״אין הרשאה״.</div>
+        <button class="btn" id="gLogin" style="width:100%;justify-content:center;background:#fff;box-shadow:0 0 0 1.5px #e6c99c;color:#2a1d14"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#4285F4" d="M22 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.6a4.8 4.8 0 01-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.5z"/><path fill="#34A853" d="M12 22c2.8 0 5.2-.9 6.9-2.5l-3.4-2.6c-.9.6-2.1 1-3.5 1-2.7 0-5-1.8-5.8-4.3H2.7v2.7A10 10 0 0012 22z"/><path fill="#FBBC05" d="M6.2 13.6a6 6 0 010-3.8V7.1H2.7a10 10 0 000 9.2l3.5-2.7z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.9.5 4 1.6l3-3A10 10 0 002.7 7.1l3.5 2.7C7 7.7 9.3 5.9 12 5.9z"/></svg>כניסה עם Google</button>
+        <button class="chip" id="loginBack" style="margin-top:14px">חזרה</button>
+      </div>
+    </section>
+    <section class="view" id="v-set">
+      <h2>הגדרות פופ-אפים</h2>
+      <div class="box"><div class="row"><div><div class="lbl">חיזוקים קופצים</div><div class="sub">התראה עם דיבור לאורך היום</div></div><label class="sw"><input type="checkbox" id="on" checked aria-label="הפעלת התראות"><span></span></label></div></div>
+      <div class="box"><div class="lbl">גודל הפופ-אפ</div><div class="sub">רגיל – פס קטן למעלה · גדול – כרטיס עם מנדלה על כל המסך</div><div class="chips" id="size"></div></div>
+      <div class="box"><div class="lbl">כל כמה זמן?</div><div class="chips" id="freq"></div></div>
+      <div class="box">
+        <div class="row"><span class="lbl">משעה</span><select id="from"></select></div>
+        <div class="row"><span class="lbl">עד שעה</span><select id="to"></select></div>
+        <div class="sub" style="margin-top:6px">היום יגיעו חיזוקים בשעות:</div>
+        <div class="times" id="times"></div>
+      </div>
+      <div class="box"><div class="row"><div><div class="lbl">לא בשבת ובחג</div><div class="sub">משקט את ההתראות מכניסת שבת עד צאתה</div></div><label class="sw"><input type="checkbox" id="shabbat" checked aria-label="שקט בשבת"><span></span></label></div></div>
+      <button class="btn main" id="demoBtn" style="width:100%">נסו פופ-אפ עכשיו</button>
+      <button class="btn ghost" id="adminBtn" style="width:100%;margin-top:22px">כניסת מנהל</button>
+    </section>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3"/></svg>חיזוק</button>
+    <button class="tab" data-v="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/></svg>ספרייה</button>
+    <button class="tab" data-v="ded"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3c1.3 2 3 3.2 3 5.3A3 3 0 019 8.3C9 6.2 10.7 5 12 3zM9 12h6v9H9z"/></svg>הקדשה</button>
+    <button class="tab" data-v="fav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.3-8.8-8.6C2 8.3 4 5.2 7 5.2c2 0 3.6 1.2 5 3 1.4-1.8 3-3 5-3 3 0 5 3.1 3.8 6.2C19 15.7 12 20 12 20z"/></svg>מועדפים</button>
+    <button class="tab" data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg>הגדרות</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

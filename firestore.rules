@@ -1,0 +1,45 @@
+rules_version = '2';
+// דיבור של אמת — כללי הרשאות לשרת
+// מנהל: golangabrielf@gmail.com
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'golangabrielf@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // הדיבורים — כולם קוראים, רק גולן כותב
+    match /sayings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // הקדשות — כל אחד יכול לשלוח בקשה; רואים רק הקדשות שאושרו; רק גולן מאשר
+    match /dedications/{id} {
+      allow read: if resource.data.status == 'approved' || isAdmin();
+      allow create: if request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['type','name','date','from','status','createdAt'])
+        && request.resource.data.type in ['לעילוי נשמת','לרפואת','להצלחת','לזיווג הגון של']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 1 && request.resource.data.name.size() <= 60
+        && request.resource.data.from is string && request.resource.data.from.size() <= 60
+        && request.resource.data.date is string && request.resource.data.date.size() == 10;
+      allow update, delete: if isAdmin();
+    }
+
+    // פרטי קשר של המבקש (טלפון) — נשמרים בנפרד, רק גולן קורא
+    match /dedicationContacts/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['phone'])
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 20;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // הגדרות מנהל (למשל כתובת הפופ-אפ לטלפון של גולן)
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
