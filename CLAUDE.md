@@ -18,7 +18,7 @@
 ## קבצים
 - `index.html` — המבנה והעיצוב (CSS בתוך הקובץ).
 - `app.js` — כל הלוגיקה. Firebase נטען דינמית מ-gstatic (10.12.2); אם אין רשת האפליקציה עובדת מ-`sayings.json`.
-- `sayings.json` — 86 הדיבורים המקומיים `{n,t,s,topic}`. כפתור "עדכון" במסך הניהול מעלה לשרת רק את מה שחסר (לפי `n`).
+- `sayings.json` — 92 הדיבורים המקומיים `{n,t,s,topic}`. כפתור "עדכון" במסך הניהול מעלה לשרת רק את מה שחסר (לפי `n`).
 - `firestore.rules` — עותק של כללי ההרשאות (מדביקים ידנית ב-Firestore → Rules → Publish).
 - `manifest.webmanifest`, `icon-*.png` — התקנה למסך הבית.
 
@@ -30,8 +30,8 @@
 - `config/{id}` — הגדרות מנהל.
 
 ## טקסטים
-- רק מספריא (Sefaria), מהדורות בנחלת הכלל: ליקוטי מוהר"ן (rabenubook, PD), ליקוטי מוהר"ן תנינא (rabenubook, PD), ספר המידות (rabenubook, PD), סיפורי מעשיות (OYW, PD).
-- גישה לנתונים: הריפו `Sefaria/Sefaria-Export-Archive` (git sparse, commit 0494cd32…) — sefaria.org ו-storage.googleapis חסומים מהסביבה.
+- רק מספריא (Sefaria), מהדורות בנחלת הכלל: ליקוטי מוהר"ן (rabenubook, PD), ליקוטי מוהר"ן תנינא (rabenubook, PD), ספר המידות (rabenubook, PD), סיפורי מעשיות (OYW, PD), חיי מוהר"ן (OYW, PD). רישיון לא ידוע (לא בשימוש): שיחות הר"ן, ליקוטי עצות, ליקוטי תפילות, שבחי הר"ן, ליקוטי הלכות.
+- גישה לנתונים: sefaria.org חסום מהטרמינל. הנתונים בהיסטוריה של `Sefaria/Sefaria-Export-Archive`: `git clone --depth 1 --filter=blob:none --sparse`, ואז `git fetch --filter=tree:0 --depth=5000 origin chore/sc-43976/move-sefaria-export-git-history`, ואז `git show 0494cd32f48bfe1fa6aa33083a83f7e426299fd6^:json/Chasidut/Breslov/<ספר>/Hebrew/<מהדורה>.json`. בדיקת רישיון עדכנית: דרך הדפדפן המובנה, `https://www.sefaria.org/api/texts/versions/<Book>`.
 - ליקוטי תפילות: בספריא רק מהדורה מ-2021, רישיון לא ידוע — לא בשימוש עד שיימצא נוסח חופשי.
 - לא להשתמש בעיצוב/איורים של הספרון "אותיות של זהב".
 - קטעים קצרים בלבד (משפט-שניים), נוסח מדויק עם ניקוד ומקור מלא; בלי דברים מפחידים, סגולות משונות או קבלה שקשה להבין.
