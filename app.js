@@ -159,9 +159,10 @@ async function renderAdmin(){
     $("okAll")&&($("okAll").onclick=async()=>{try{const b=writeBatch(db);pend.forEach(r=>b.update(doc(db,"dedications",r.id),{status:"approved"}));await b.commit();toast(`${pend.length} הקדשות אושרו`);await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}});
   }catch(e){$("admin").innerHTML=`<div class="sub">שגיאה בטעינה: ${esc(e.code||e.message)}</div>`}
 }
+function showBig(k){const x=Q[k];$("bigArt").innerHTML=art(k,"b"+(uid++));$("bigQ").textContent="״"+x.t+"״";$("bigQ").className=qClass(x.t);$("bigSrc").textContent="("+x.s+")";$("bigDed").innerHTML=dedHTML(dedFor(k));$("bigFav").classList.toggle("fav",st.fav.includes(x.t));$("big").dataset.k=k;$("big").classList.add("on")}
 function pop(){
   if(!Q.length)return;const k=Math.floor(Math.random()*Q.length),x=Q[k];
-  if(st.big){$("bigArt").innerHTML=art(k,"b"+(uid++));$("bigQ").textContent="״"+x.t+"״";$("bigQ").className=qClass(x.t);$("bigSrc").textContent="("+x.s+")";$("bigDed").innerHTML=dedHTML(dedFor(k));$("bigFav").classList.toggle("fav",st.fav.includes(x.t));$("big").dataset.k=k;$("big").classList.add("on");return}
+  if(st.big){showBig(k);return}
   $("noteIcon").innerHTML=mandala(k,"n"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"").replace(/<rect width="360" height="300"\/>/g,"");
   const n=$("note");n.dataset.k=k;n.classList.add("on");
   $("noteMore").hidden=!fitNote(nk(x.t));
@@ -222,7 +223,7 @@ $("logout").onclick=async()=>{await signOut(auth);go("set")};
 $("seedBtn").onclick=async()=>{$("seedBtn").disabled=true;try{const b=writeBatch(db);const up=MISSING.slice(0,450);up.forEach(x=>b.set(doc(db,"sayings","s"+String(x.n).padStart(4,"0")),x));await b.commit();toast(`${up.length} דיבורים חדשים הועלו לשרת`);renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}finally{}};
 $("bigClose").onclick=()=>$("big").classList.remove("on");
 $("big").onclick=e=>{if(e.target.id==="big")$("big").classList.remove("on")};
-const openNote=()=>{const n=$("note");n.classList.remove("on");show(+n.dataset.k,true);go("home")};
+const openNote=()=>{const n=$("note");n.classList.remove("on");n.held=false;clearTimeout(pop.t);const k=+n.dataset.k;show(k);showBig(k)};
 $("note").onclick=openNote;$("note").onkeydown=e=>{if(e.key==="Enter")openNote()};
 
 if(auth)onAuthStateChanged(auth,u=>{
