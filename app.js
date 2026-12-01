@@ -2,7 +2,7 @@ const V="https://www.gstatic.com/firebasejs/10.12.2/";
 const firebaseConfig={apiKey:"AIzaSyDfGEdKmia3HPg10rbVi6MlbRx5P3oedsE",authDomain:"dibur-shel-emet.firebaseapp.com",projectId:"dibur-shel-emet",storageBucket:"dibur-shel-emet.firebasestorage.app",messagingSenderId:"415272968385",appId:"1:415272968385:web:c7b591082474fec3343440"};
 const ADMIN="golangabrielf@gmail.com";
 let A={},S={},U={},db=null,auth=null;
-try{[A,S,U]=await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-firestore.js"),import(V+"firebase-auth.js")]);const fb=A.initializeApp(firebaseConfig);db=S.getFirestore(fb);auth=U.getAuth(fb)}catch(e){console.warn("firebase offline",e)}
+try{[A,S,U]=window.DEMO_FB||await Promise.all([import(V+"firebase-app.js"),import(V+"firebase-firestore.js"),import(V+"firebase-auth.js")]);const fb=A.initializeApp(firebaseConfig);db=S.getFirestore(fb);auth=U.getAuth(fb)}catch(e){console.warn("firebase offline",e)}
 const {collection,getDocs,getDoc,query,where,doc,writeBatch,serverTimestamp,updateDoc}=S;
 const {GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut}=U;
 
@@ -61,25 +61,32 @@ const day=o=>{const d=new Date();d.setDate(d.getDate()+o);return d};
 const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const dname=d=>d.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"});
 const dparse=k=>new Date(k+"T12:00");
-let st={fav:[],big:true,freq:2,from:8,to:22,on:true,shabbat:true,dt:0,mine:[]};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const dshort=d=>d.toLocaleDateString("he-IL",{day:"numeric",month:"long"});
+const dEnd=r=>dkey(addD(dparse(r.date),(r.days||1)-1));
+const dRange=r=>(r.days||1)>1?`${dshort(dparse(r.date))} – ${dshort(addD(dparse(r.date),r.days-1))} · שבוע`:`${dname(dparse(r.date))} · יום אחד`;
+const NAME_OK=/^[א-תA-Za-z ׳״"'.()-]+$/;
+const norm=x=>String(x||"").replace(/[׳״"'.()-]/g,"").replace(/\s+/g," ").trim().toLowerCase();
+let st={fav:[],big:true,freq:2,from:8,to:22,on:true,shabbat:true,dt:0,dd:0,mine:[]};
 try{const s=JSON.parse(localStorage.getItem("dibur")||"null");if(s)st=Object.assign(st,s)}catch(e){}
 const save=()=>{try{localStorage.setItem("dibur",JSON.stringify(st))}catch(e){}};
-let Q=[],topic="הכל",cur=0,uid=0,todays=[],isAdmin=false,favMode=false;
+let Q=[],topic="הכל",cur=0,uid=0,todays=[],isAdmin=false,favMode=false,PENDING=0,MISSING=[];
 
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2000)}
 function dedHTML(list){if(!list||!list.length)return"";return list.map(r=>`<div class="ded"><svg viewBox="0 0 14 18"><path d="M7 1c1 1.6 2.4 2.6 2.4 4.3A2.4 2.4 0 014.6 5.3C4.6 3.6 6 2.6 7 1z" fill="#f39a3a"/><rect x="4.5" y="8" width="5" height="9" rx="1" fill="#e8c48a"/></svg>הדיבור מוקדש ${esc(r.type)} ${esc(r.name)}</div>`).join("<br>")}
+function dedFor(i){const n=todays.length;if(n<=3)return todays;const o=(Math.abs(i)*3)%n;return [0,1,2].map(j=>todays[(o+j)%n])}
 function qClass(t){const l=len(t);return "q"+(l>150?" xl":l>85?" long":"")}
 function show(i,anim){
   if(!Q.length)return;cur=(i+Q.length)%Q.length;const x=Q[cur];
   $("art").innerHTML=mandala(cur,"a"+(uid++));$("q").textContent="״"+x.t+"״";$("q").className=qClass(x.t);$("src").textContent="("+x.s+")";
-  $("ded").innerHTML=dedHTML(todays);
+  $("ded").innerHTML=dedHTML(dedFor(cur));
   $("favBtn").classList.toggle("fav",st.fav.includes(x.t));
   if(anim){const c=$("card");c.classList.remove("fade");void c.offsetWidth;c.classList.add("fade")}
 }
 function go(v){
   document.querySelectorAll(".views .view").forEach(x=>x.classList.toggle("on",x.id==="v-"+(v==="fav"?"lib":v)));
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.v===v||(["admin","login"].includes(v)&&x.dataset.v==="set")));
-  if(v==="fav")renderLib(true);if(v==="lib")renderLib(false);if(v==="set")renderSet();if(v==="ded")renderDed();if(v==="admin")renderAdmin();
+  if(v==="fav")renderLib(true);if(v==="lib")renderLib(false);if(v==="set")renderSet();if(v==="ded"){renderDed();refreshMine()}if(v==="admin")renderAdmin();
 }
 function mini(list,empty){return list.length?list.map(x=>{const k=Q.indexOf(x);return `<div class="mini" data-k="${k}"><div class="dot">${mandala(k,"m"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"")}</div><div><p>${esc(len(x.t)>95?x.t.slice(0,110)+"…":x.t)}</p><div class="sub">#${x.n||k+1} · ${esc(x.s)}</div></div></div>`}).join(""):`<div class="empty">${empty}</div>`}
 function renderLib(fav){
@@ -92,9 +99,18 @@ function renderLib(fav){
 }
 function renderDed(){
   $("dedType").innerHTML=TYPES.map((t,i)=>`<button type="button" class="chip${st.dt===i?" on":""}" data-dt="${i}">${t}</button>`).join("");
+  $("dDays").innerHTML=[["יום אחד",0],["שבוע",1]].map(([l,v])=>`<button type="button" class="chip${st.dd===v?" on":""}" data-dd="${v}">${l}</button>`).join("");
+  $("dDateLbl").textContent=st.dd?"מאיזה יום? (7 ימים)":"באיזה יום?";
   if(!$("dDate").options.length)$("dDate").innerHTML=Array.from({length:30},(_,i)=>`<option value="${dkey(day(i))}">${i===0?"היום – ":i===1?"מחר – ":""}${dname(day(i))}</option>`).join("");
   $("dPrev").innerHTML=dedHTML([{type:TYPES[st.dt],name:$("dName").value.trim()||"פלוני בן פלונית"}]);
-  $("myDed").innerHTML=st.mine.length?st.mine.slice().reverse().map(r=>`<div class="req"><b>${esc(r.type)} ${esc(r.name)}</b><span class="tag wait">נשלח לאישור</span><div class="sub">${esc(dname(dparse(r.date)))}</div></div>`).join(""):`<div class="sub" style="padding:6px 0">עדיין לא שלחתם הקדשה</div>`;
+  const today=dkey(new Date());
+  const tag=r=>r.status==="approved"?(dEnd(r)<today?`<span class="tag gone">הסתיים</span>`:`<span class="tag">אושר ✓</span>`):dEnd(r)<today?`<span class="tag gone">לא פורסם</span>`:`<span class="tag wait">ממתין לאישור</span>`;
+  $("myDed").innerHTML=st.mine.length?st.mine.slice().reverse().map(r=>`<div class="req"><b>${esc(r.type)} ${esc(r.name)}</b>${tag(r)}<div class="sub">${esc(dRange(r))}</div></div>`).join(""):`<div class="sub" style="padding:6px 0">עדיין לא שלחתם הקדשה</div>`;
+}
+async function refreshMine(){
+  if(!db||!st.mine.length)return;let ch=false;
+  for(const r of st.mine){if(r.status==="approved"||!r.id)continue;try{const d=await getDoc(doc(db,"dedications",r.id));if(d.exists()&&d.data().status==="approved"){r.status="approved";ch=true}}catch(e){}}
+  if(ch){save();if(document.querySelector("#v-ded.on"))renderDed()}
 }
 function hrs(){const r=[];for(let h=st.from;h<=st.to;h+=st.freq)r.push(h);return r}
 function renderSet(){
@@ -103,24 +119,40 @@ function renderSet(){
   const opt=sel=>Array.from({length:24},(_,h)=>`<option value="${h}"${h===sel?" selected":""}>${String(h).padStart(2,"0")}:00</option>`).join("");
   $("from").innerHTML=opt(st.from);$("to").innerHTML=opt(st.to);$("on").checked=st.on;$("shabbat").checked=st.shabbat;
   $("times").innerHTML=st.on?hrs().map(h=>`<b>${String(h).padStart(2,"0")}:00</b>`).join(""):`<span class="sub">ההתראות כבויות</span>`;
-  $("adminBtn").textContent=isAdmin?"ניהול הקדשות":"כניסת מנהל";
+  $("adminBtn").innerHTML=isAdmin?`ניהול הקדשות${PENDING?` <span class="badge">${PENDING} ממתינות</span>`:""}`:"כניסת מנהל";
 }
+async function countPending(){if(!isAdmin)return;try{const s=await getDocs(query(collection(db,"dedications"),where("status","==","pending")));PENDING=s.docs.filter(d=>dEnd(d.data())>=dkey(new Date())).length}catch(e){}if(document.querySelector("#v-set.on"))renderSet()}
 async function renderAdmin(){
   if(!isAdmin){go("login");return}
   $("adminWho").textContent="מחובר כ-"+auth.currentUser.email+" · רק אתה רואה את המסך הזה";
   $("admin").innerHTML=`<div class="load">טוען…</div>`;
   try{
-    const ss=await getDocs(collection(db,"sayings"));$("sayCount").textContent=ss.size?`${ss.size} דיבורים בשרת`:"השרת ריק – לחצו ״העלאה לשרת״";
-    $("seedBtn").style.display=ss.size?"none":"";
+    const ss=await getDocs(collection(db,"sayings"));const have=new Set(ss.docs.map(d=>d.data().n));MISSING=BUNDLE.filter(x=>!have.has(x.n));
+    $("sayCount").textContent=`${ss.size} דיבורים בשרת`+(MISSING.length?` · ${MISSING.length} חדשים מחכים`:" · הכל מעודכן");
+    $("seedBtn").textContent=MISSING.length?`עדכון (${MISSING.length})`:"מעודכן ✓";$("seedBtn").disabled=!MISSING.length;
     const snap=await getDocs(collection(db,"dedications"));
     const rows=[];for(const d of snap.docs){const r={id:d.id,...d.data()};if(r.status!=="approved"){try{const c=await getDoc(doc(db,"dedicationContacts",d.id));if(c.exists())r.phone=c.data().phone}catch(e){}}rows.push(r)}
-    rows.sort((a,b)=>(a.status==="approved")-(b.status==="approved")||a.date.localeCompare(b.date));
-    $("admin").innerHTML=rows.map(r=>`<div class="req"><div class="row"><div><b>${esc(r.type)} ${esc(r.name)}</b><div class="sub">${esc(dname(dparse(r.date)))}${r.from?" · מאת "+esc(r.from):""}${r.phone?" · "+esc(r.phone):""}</div></div>${r.status==="approved"?`<span class="tag">באוויר</span>`:`<button class="btn main" style="flex:none;height:40px;padding:0 16px" data-ok="${esc(r.id)}">אישור</button>`}</div><button class="chip" style="height:34px;margin-top:6px" data-del="${esc(r.id)}">${r.status==="approved"?"מחיקה":"דחייה"}</button></div>`).join("")||`<div class="sub">אין בקשות כרגע</div>`;
+    const today=dkey(new Date()),live=rows.filter(r=>dEnd(r)>=today),old=rows.length-live.length;
+    const byDate=(a,b)=>a.date.localeCompare(b.date);
+    const pend=live.filter(r=>r.status!=="approved").sort(byDate),appr=live.filter(r=>r.status==="approved").sort(byDate);
+    const over=(a,b)=>a.date<=dEnd(b)&&b.date<=dEnd(a);
+    const dup=r=>live.some(o=>o.id!==r.id&&o.type===r.type&&norm(o.name)===norm(r.name)&&over(o,r));
+    const onToday=appr.filter(r=>r.date<=today).length;
+    PENDING=pend.length;
+    const card=(r,p)=>`<div class="req" data-id="${esc(r.id)}"><div class="nmrow"><b>${esc(r.type)} <span class="nm">${esc(r.name)}</span></b>${p?`<button class="edit" data-edit="${esc(r.id)}" aria-label="תיקון שם">✎ תיקון</button>`:""}</div>
+      ${p&&dup(r)?`<span class="tag warn">כפילות? יש כבר הקדשה זהה</span>`:""}${p&&/[A-Za-z]/.test(r.name)?`<span class="tag">אנגלית</span>`:""}
+      <div class="sub">${esc(dRange(r))}${r.from?" · מאת "+esc(r.from):""}${r.phone?` · <span dir="ltr" style="white-space:nowrap">${esc(r.phone)}</span>`:""}</div>
+      <div class="acts2">${p?`<button class="btn main sm" data-ok="${esc(r.id)}">אישור</button><button class="chip" data-del="${esc(r.id)}">דחייה</button>`:`<span class="tag">${r.date<=today?"באוויר עכשיו":"מתוכנן"}</span><button class="chip sm2" data-del="${esc(r.id)}">מחיקה</button>`}</div></div>`;
+    $("admin").innerHTML=`<div class="stats"><div><b>${pend.length}</b><span>ממתינות</span></div><div><b>${onToday}</b><span>באוויר היום</span></div><div><b>${appr.length-onToday}</b><span>מתוכננות</span></div></div>`+
+      (pend.length?`<button class="btn main" id="okAll" style="width:100%;margin:4px 0 10px">אישור הכל (${pend.length})</button><div class="box"><span class="lbl">ממתינות לאישור</span>${pend.map(r=>card(r,1)).join("")}</div>`:`<div class="box empty" style="padding:18px">אין בקשות שממתינות 🙏</div>`)+
+      (appr.length?`<div class="box"><span class="lbl">באוויר ומתוכננות</span>${appr.map(r=>card(r,0)).join("")}</div>`:"")+
+      (old?`<div class="sub" style="text-align:center">${old} הקדשות שזמנן עבר הוסתרו מהרשימה</div>`:"");
+    $("okAll")&&($("okAll").onclick=async()=>{try{const b=writeBatch(db);pend.forEach(r=>b.update(doc(db,"dedications",r.id),{status:"approved"}));await b.commit();toast(`${pend.length} הקדשות אושרו`);await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}});
   }catch(e){$("admin").innerHTML=`<div class="sub">שגיאה בטעינה: ${esc(e.code||e.message)}</div>`}
 }
 function pop(){
   if(!Q.length)return;const k=Math.floor(Math.random()*Q.length),x=Q[k];
-  if(st.big){$("bigArt").innerHTML=mandala(k,"b"+(uid++));$("bigQ").textContent="״"+x.t+"״";$("bigQ").className=qClass(x.t);$("bigSrc").textContent="("+x.s+")";$("bigDed").innerHTML=dedHTML(todays);$("bigFav").classList.toggle("fav",st.fav.includes(x.t));$("big").dataset.k=k;$("big").classList.add("on");return}
+  if(st.big){$("bigArt").innerHTML=mandala(k,"b"+(uid++));$("bigQ").textContent="״"+x.t+"״";$("bigQ").className=qClass(x.t);$("bigSrc").textContent="("+x.s+")";$("bigDed").innerHTML=dedHTML(dedFor(k));$("bigFav").classList.toggle("fav",st.fav.includes(x.t));$("big").dataset.k=k;$("big").classList.add("on");return}
   $("noteIcon").innerHTML=mandala(k,"n"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"");
   $("noteTxt").textContent=nk(x.t);const n=$("note");n.dataset.k=k;n.classList.add("on");clearTimeout(pop.t);pop.t=setTimeout(()=>n.classList.remove("on"),6000);
 }
@@ -129,7 +161,7 @@ const toggleFav=t=>{const i=st.fav.indexOf(t);i<0?st.fav.push(t):st.fav.splice(i
 $("nextBtn").onclick=()=>{let n;do{n=Math.floor(Math.random()*Q.length)}while(n===cur&&Q.length>1);show(n,true)};
 $("favBtn").onclick=()=>{toggleFav(Q[cur].t);show(cur)};
 $("bigFav").onclick=()=>$("bigFav").classList.toggle("fav",toggleFav(Q[+$("big").dataset.k].t));
-$("shareBtn").onclick=async()=>{const x=Q[cur];const txt=`״${nk(x.t)}״\n(${x.s})${todays.length?`\n\nמוקדש ${todays.map(r=>r.type+" "+r.name).join(", ")}`:""}\n\nמתוך דיבור של אמת\n${location.origin+location.pathname}`;
+$("shareBtn").onclick=async()=>{const x=Q[cur];const txt=`״${nk(x.t)}״\n(${x.s})${todays.length?`\n\nמוקדש ${dedFor(cur).map(r=>r.type+" "+r.name).join(", ")}`:""}\n\nמתוך דיבור של אמת\n${location.origin+location.pathname}`;
   if(navigator.share){try{await navigator.share({text:txt});return}catch(e){if(e.name==="AbortError")return}}
   navigator.clipboard?.writeText(txt).then(()=>toast("הועתק – אפשר להדביק בוואטסאפ"),()=>toast("לא ניתן להעתיק"))};
 $("tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)go(b.dataset.v)};
@@ -140,16 +172,21 @@ document.addEventListener("click",async e=>{
   if(c&&c.dataset.dt!==undefined){st.dt=+c.dataset.dt;save();renderDed();return}
   if(c&&c.dataset.z!==undefined){st.big=c.dataset.z==="1";save();renderSet();return}
   if(c&&c.dataset.f!==undefined){st.freq=+c.dataset.f;save();renderSet();return}
+  if(c&&c.dataset.dd!==undefined){st.dd=+c.dataset.dd;save();renderDed();return}
+  const ed=e.target.closest("[data-edit]");if(ed){const box=ed.closest(".req"),sp=box.querySelector(".nm");if(box.querySelector(".nmEdit"))return;
+    sp.outerHTML=`<span class="nmEdit"><input type="text" value="${esc(sp.textContent)}" maxlength="60"><button class="btn main sm" data-save="${esc(ed.dataset.edit)}">שמירה</button></span>`;ed.remove();box.querySelector("input").focus();return}
+  const sv=e.target.closest("[data-save]");if(sv){const v=sv.previousElementSibling.value.trim();if(v.length<2||!NAME_OK.test(v)){toast("שם לא תקין");return}
+    try{await updateDoc(doc(db,"dedications",sv.dataset.save),{name:v});toast("השם תוקן");renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
   const ok=e.target.closest("[data-ok]");if(ok){try{await updateDoc(doc(db,"dedications",ok.dataset.ok),{status:"approved"});toast("ההקדשה אושרה ועלתה לאוויר");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
   const del=e.target.closest("[data-del]");if(del){try{const b=writeBatch(db);b.delete(doc(db,"dedications",del.dataset.del));b.delete(doc(db,"dedicationContacts",del.dataset.del));await b.commit();toast("נמחק");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}}
 });
 $("dName").oninput=renderDed;
-$("dedForm").onsubmit=async e=>{e.preventDefault();const name=$("dName").value.trim();if(name.length<2){toast("כתבו שם");return}
+$("dedForm").onsubmit=async e=>{e.preventDefault();const name=$("dName").value.trim();const fr=$("dFrom").value.trim();if(name.length<2){toast("כתבו שם");return}if(!NAME_OK.test(name)||(fr&&!NAME_OK.test(fr))){toast("אפשר רק אותיות (עברית או אנגלית), בלי מספרים וקישורים");return}
   const btn=e.submitter||$("dedForm").querySelector("button[type=submit]");btn.disabled=true;
   try{const b=writeBatch(db),ref=doc(collection(db,"dedications"));
-    const r={type:TYPES[st.dt],name:name.slice(0,60),date:$("dDate").value,from:$("dFrom").value.trim().slice(0,60),status:"pending",createdAt:serverTimestamp()};
+    const r={type:TYPES[st.dt],name:name.slice(0,60),date:$("dDate").value,days:st.dd?7:1,from:fr.slice(0,60),status:"pending",createdAt:serverTimestamp()};
     b.set(ref,r);const ph=$("dPhone").value.trim().slice(0,20);if(ph)b.set(doc(db,"dedicationContacts",ref.id),{phone:ph});
-    await b.commit();st.mine.push({id:ref.id,type:r.type,name:r.name,date:r.date});save();
+    await b.commit();st.mine.push({id:ref.id,type:r.type,name:r.name,date:r.date,days:r.days});if(st.mine.length>20)st.mine=st.mine.slice(-20);save();
     $("dName").value="";$("dFrom").value="";$("dPhone").value="";renderDed();toast("הבקשה נשלחה לאישור – תודה!");
   }catch(er){toast("השליחה נכשלה, נסו שוב");console.error(er)}finally{btn.disabled=false}};
 $("search").oninput=()=>renderLib(false);
@@ -162,7 +199,7 @@ $("adminBtn").onclick=()=>isAdmin?go("admin"):go("login");
 $("gLogin").onclick=async()=>{if(!auth){toast("אין חיבור לשרת");return}const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(er){if(er.code==="auth/popup-blocked"||er.code==="auth/operation-not-supported-in-this-environment")await signInWithRedirect(auth,p);else if(er.code!=="auth/popup-closed-by-user")toast("הכניסה נכשלה")}};
 $("loginBack").onclick=()=>go("set");
 $("logout").onclick=async()=>{await signOut(auth);go("set")};
-$("seedBtn").onclick=async()=>{$("seedBtn").disabled=true;try{const b=writeBatch(db);BUNDLE.forEach(x=>b.set(doc(db,"sayings","s"+String(x.n).padStart(4,"0")),x));await b.commit();toast("הדיבורים הועלו לשרת");renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}finally{$("seedBtn").disabled=false}};
+$("seedBtn").onclick=async()=>{$("seedBtn").disabled=true;try{const b=writeBatch(db);const up=MISSING.slice(0,450);up.forEach(x=>b.set(doc(db,"sayings","s"+String(x.n).padStart(4,"0")),x));await b.commit();toast(`${up.length} דיבורים חדשים הועלו לשרת`);renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}finally{}};
 $("bigClose").onclick=()=>$("big").classList.remove("on");
 $("big").onclick=e=>{if(e.target.id==="big")$("big").classList.remove("on")};
 const openNote=()=>{const n=$("note");n.classList.remove("on");show(+n.dataset.k,true);go("home")};
@@ -171,14 +208,16 @@ $("note").onclick=openNote;$("note").onkeydown=e=>{if(e.key==="Enter")openNote()
 if(auth)onAuthStateChanged(auth,u=>{
   isAdmin=!!(u&&u.email===ADMIN&&u.emailVerified);
   if(u&&!isAdmin){toast("אין הרשאת מנהל לחשבון הזה");signOut(auth);return}
-  if(isAdmin&&document.querySelector("#v-login.on"))go("admin");
+  if(isAdmin){countPending();if(document.querySelector("#v-login.on"))go("admin")}
   if(document.querySelector("#v-set.on"))renderSet();
 });
 if(auth)getRedirectResult(auth).catch(()=>{});
 
 async function loadToday(){
   if(!db){if(Q.length)show(cur);return}
-  try{const s=await getDocs(query(collection(db,"dedications"),where("status","==","approved"),where("date","==",dkey(new Date()))));todays=s.docs.map(d=>d.data())}catch(e){todays=[]}
+  try{const t=dkey(new Date()),keys=Array.from({length:7},(_,i)=>dkey(day(-i)));
+    const s=await getDocs(query(collection(db,"dedications"),where("status","==","approved"),where("date","in",keys)));
+    todays=s.docs.map(d=>d.data()).filter(r=>dEnd(r)>=t).sort((a,b)=>(a.days||1)-(b.days||1))}catch(e){todays=[]}
   if(Q.length)show(cur);
 }
 let BUNDLE=[];

@@ -19,12 +19,16 @@ service cloud.firestore {
     // הקדשות — כל אחד יכול לשלוח בקשה; רואים רק הקדשות שאושרו; רק גולן מאשר
     match /dedications/{id} {
       allow read: if resource.data.status == 'approved' || isAdmin();
+      // שם ושם המקדיש: רק אותיות עבריות או אנגליות, רווחים, גרש/גרשיים, נקודה, סוגריים ומקף
       allow create: if request.resource.data.status == 'pending'
-        && request.resource.data.keys().hasOnly(['type','name','date','from','status','createdAt'])
+        && request.resource.data.keys().hasOnly(['type','name','date','days','from','status','createdAt'])
         && request.resource.data.type in ['לעילוי נשמת','לרפואת','להצלחת','לזיווג הגון של']
         && request.resource.data.name is string
         && request.resource.data.name.size() > 1 && request.resource.data.name.size() <= 60
+        && request.resource.data.name.matches('^[א-תA-Za-z ׳״.()\\x22\\x27-]+$')
         && request.resource.data.from is string && request.resource.data.from.size() <= 60
+        && (request.resource.data.from == '' || request.resource.data.from.matches('^[א-תA-Za-z ׳״.()\\x22\\x27-]+$'))
+        && request.resource.data.days in [1, 7]
         && request.resource.data.date is string && request.resource.data.date.size() == 10;
       allow update, delete: if isAdmin();
     }

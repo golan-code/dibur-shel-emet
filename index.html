@@ -25,9 +25,9 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:radial-gradient(circle at 20% 10%,light-dark(#ffcf7a,#3b2a6b),transparent 55%),radial-gradient(circle at 85% 90%,light-dark(#f2917a,#5a1f3a),transparent 50%),var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 .scr{position:relative;width:100%;max-width:520px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;padding-top:env(safe-area-inset-top);box-shadow:0 0 40px rgba(120,50,10,.15);background:#fff8ec;color:#2a1d14;display:flex;flex-direction:column}
-.top{display:flex;justify-content:space-between;align-items:center;padding:14px 22px 10px}
+.top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:22px 22px 10px}
 .top h1{margin:0;font:900 26px/1 "Frank Ruhl Libre",serif;color:#a3261d}
-.bsd{font:700 13px "Frank Ruhl Libre",serif;color:#7a5a3a}
+.bsd{position:absolute;top:4px;right:22px;font:700 12px "Frank Ruhl Libre",serif;color:#7a5a3a}
 .views{flex:1;overflow:hidden;position:relative}
 .view{position:absolute;inset:0;overflow-y:auto;padding:0 18px 20px;display:none}
 .view.on{display:block}
@@ -99,6 +99,17 @@ textarea{min-height:70px;resize:vertical}
 .prev{display:flex;justify-content:center}
 @media (prefers-reduced-motion:reduce){.fade{animation:none}.note,.big,.big .card{transition:none}.spin{animation:none}}
 .load{text-align:center;color:#8a6a4a;padding:40px 0}
+.tag.gone{background:#eee6dc;color:#7a6a5a}.tag.warn{background:#fde2dc;color:#a3261d;margin:4px 0 0}
+.req .tag{margin-inline-start:0}.req b+.tag{margin-inline-start:6px}
+.nmrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.edit{border:0;background:none;color:#1f6f6a;font:500 13px Rubik;cursor:pointer;min-height:32px;padding:0 4px;flex:none}
+.nmEdit{display:flex;gap:6px;margin-top:6px}.nmEdit input{height:40px;padding:6px 10px}
+.acts2{display:flex;gap:8px;align-items:center;margin-top:8px}
+.btn.sm{height:38px;padding:0 18px;flex:none;font-size:15px}.chip.sm2{height:32px;font-size:13px;margin-inline-start:auto}
+.stats{display:flex;gap:8px;margin-bottom:10px}.stats div{flex:1;background:#fffdf7;border-radius:16px;box-shadow:0 0 0 1px #f0d9b5;text-align:center;padding:8px 4px}
+.stats b{display:block;font:900 24px/1.1 "Frank Ruhl Libre",serif;color:#a3261d}.stats span{font-size:12px;color:#8a6a4a}
+.badge{background:#c8352b;color:#fff;border-radius:10px;padding:1px 8px;font-size:13px;margin-inline-start:6px}
+.privacy{font-size:12px;color:#1f6f6a;margin-top:5px;display:flex;gap:5px;align-items:flex-start}
 </style>
 </head>
 <body>
@@ -122,7 +133,7 @@ textarea{min-height:70px;resize:vertical}
       </div>
     </div>
   </div>
-  <div class="top"><h1>דיבור של אמת</h1><span class="bsd">בס״ד</span></div>
+  <div class="top"><span class="bsd">בס״ד</span><h1>דיבור של אמת</h1></div>
     <div class="views">
     <section class="view on" id="v-home">
       <div class="card fade" id="card">
@@ -148,14 +159,15 @@ textarea{min-height:70px;resize:vertical}
     </section>
     <section class="view" id="v-ded">
       <h2>הקדשת חיזוקים</h2>
-      <div class="sub" style="margin:-4px 0 12px">החיזוקים של יום שלם יוקדשו לשם שתבחרו, ויופיעו כך אצל כל המשתמשים.</div>
+      <div class="sub" style="margin:-4px 0 12px">החיזוקים יוקדשו לשם שתבחרו, ליום אחד או לשבוע, ויופיעו כך אצל כל המשתמשים.</div>
       <form class="box" id="dedForm">
         <span class="lbl">ההקדשה</span>
         <div class="chips" id="dedType"></div>
-        <div class="fld"><label class="lbl" for="dName">שם</label><input type="text" id="dName" placeholder="פלוני בן פלונית" required></div>
-        <div class="fld"><label class="lbl" for="dDate">באיזה יום?</label><select id="dDate" style="width:100%"></select></div>
+        <div class="fld"><label class="lbl" for="dName">שם</label><input type="text" id="dName" placeholder="פלוני בן פלונית" maxlength="60" required><div class="sub" style="margin-top:4px">עברית או אנגלית, בלי מספרים</div></div>
+        <div class="fld"><span class="lbl">לכמה זמן?</span><div class="chips" id="dDays"></div></div>
+        <div class="fld"><label class="lbl" for="dDate" id="dDateLbl">באיזה יום?</label><select id="dDate" style="width:100%"></select></div>
         <div class="fld"><label class="lbl" for="dFrom">שם המקדיש (לא חובה)</label><input type="text" id="dFrom" placeholder="המשפחה"></div>
-        <div class="fld"><label class="lbl" for="dPhone">טלפון לעדכון (לא חובה)</label><input type="tel" id="dPhone" placeholder="050-0000000" dir="ltr" style="text-align:right"></div>
+        <div class="fld"><label class="lbl" for="dPhone">טלפון לעדכון (לא חובה)</label><input type="tel" id="dPhone" placeholder="050-0000000" dir="ltr" style="text-align:right"><div class="privacy">🔒 משמש רק כדי לעדכן אתכם. לא יפורסם ולא יועבר לאף אחד.</div></div>
         <div class="fld"><span class="lbl">כך זה ייראה:</span><div class="prev" id="dPrev"></div></div>
         <button class="btn main" type="submit" style="width:100%;margin-top:14px">שליחת בקשת הקדשה</button>
       </form>
@@ -164,8 +176,8 @@ textarea{min-height:70px;resize:vertical}
     <section class="view" id="v-admin">
       <div class="row" style="margin:4px 0 6px"><h2 style="margin:0">ניהול הקדשות</h2><button class="chip" id="logout">יציאה</button></div>
       <div class="sub" style="margin:0 0 10px" id="adminWho">רק המנהל רואה את המסך הזה</div>
-      <div class="box"><div class="row"><div><span class="lbl">דיבורים בשרת</span><div class="sub" id="sayCount">…</div></div><button class="btn ghost" id="seedBtn" style="flex:none;height:40px">העלאה לשרת</button></div></div>
-      <div class="box" id="admin"></div>
+      <div id="admin"></div>
+      <div class="box"><div class="row"><div><span class="lbl">עדכון דיבורים</span><div class="sub" id="sayCount">…</div></div><button class="btn ghost" id="seedBtn" style="flex:none;height:40px">העלאה לשרת</button></div></div>
     </section>
     <section class="view" id="v-login">
       <div style="text-align:center;padding:40px 10px">
