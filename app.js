@@ -65,7 +65,8 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const dshort=d=>d.toLocaleDateString("he-IL",{day:"numeric",month:"long"});
 const dEnd=r=>dkey(addD(dparse(r.date),(r.days||1)-1));
 const dRange=r=>(r.days||1)>1?`${dshort(dparse(r.date))} – ${dshort(addD(dparse(r.date),r.days-1))} · שבוע`:`${dname(dparse(r.date))} · יום אחד`;
-const NAME_OK=/^[א-תA-Za-z ׳״"'.()-]+$/;
+const NAME_OK=/^[א-תA-Za-z ׳״.-]+$/;
+const fixQ=x=>x.replace(/"/g,"״").replace(/'/g,"׳").replace(/\s+/g," ").trim();
 const norm=x=>String(x||"").replace(/[׳״"'.()-]/g,"").replace(/\s+/g," ").trim().toLowerCase();
 let st={fav:[],big:true,freq:2,from:8,to:22,on:true,shabbat:true,dt:0,dd:0,mine:[]};
 try{const s=JSON.parse(localStorage.getItem("dibur")||"null");if(s)st=Object.assign(st,s)}catch(e){}
@@ -175,13 +176,13 @@ document.addEventListener("click",async e=>{
   if(c&&c.dataset.dd!==undefined){st.dd=+c.dataset.dd;save();renderDed();return}
   const ed=e.target.closest("[data-edit]");if(ed){const box=ed.closest(".req"),sp=box.querySelector(".nm");if(box.querySelector(".nmEdit"))return;
     sp.outerHTML=`<span class="nmEdit"><input type="text" value="${esc(sp.textContent)}" maxlength="60"><button class="btn main sm" data-save="${esc(ed.dataset.edit)}">שמירה</button></span>`;ed.remove();box.querySelector("input").focus();return}
-  const sv=e.target.closest("[data-save]");if(sv){const v=sv.previousElementSibling.value.trim();if(v.length<2||!NAME_OK.test(v)){toast("שם לא תקין");return}
+  const sv=e.target.closest("[data-save]");if(sv){const v=fixQ(sv.previousElementSibling.value);if(v.length<2||!NAME_OK.test(v)){toast("שם לא תקין");return}
     try{await updateDoc(doc(db,"dedications",sv.dataset.save),{name:v});toast("השם תוקן");renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
   const ok=e.target.closest("[data-ok]");if(ok){try{await updateDoc(doc(db,"dedications",ok.dataset.ok),{status:"approved"});toast("ההקדשה אושרה ועלתה לאוויר");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
   const del=e.target.closest("[data-del]");if(del){try{const b=writeBatch(db);b.delete(doc(db,"dedications",del.dataset.del));b.delete(doc(db,"dedicationContacts",del.dataset.del));await b.commit();toast("נמחק");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}}
 });
 $("dName").oninput=renderDed;
-$("dedForm").onsubmit=async e=>{e.preventDefault();const name=$("dName").value.trim();const fr=$("dFrom").value.trim();if(name.length<2){toast("כתבו שם");return}if(!NAME_OK.test(name)||(fr&&!NAME_OK.test(fr))){toast("אפשר רק אותיות (עברית או אנגלית), בלי מספרים וקישורים");return}
+$("dedForm").onsubmit=async e=>{e.preventDefault();const name=fixQ($("dName").value);const fr=fixQ($("dFrom").value);if(name.length<2){toast("כתבו שם");return}if(!NAME_OK.test(name)||(fr&&!NAME_OK.test(fr))){toast("אפשר רק אותיות (עברית או אנגלית), בלי מספרים, סוגריים וקישורים");return}
   const btn=e.submitter||$("dedForm").querySelector("button[type=submit]");btn.disabled=true;
   try{const b=writeBatch(db),ref=doc(collection(db,"dedications"));
     const r={type:TYPES[st.dt],name:name.slice(0,60),date:$("dDate").value,days:st.dd?7:1,from:fr.slice(0,60),status:"pending",createdAt:serverTimestamp()};
