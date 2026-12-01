@@ -68,18 +68,24 @@ const dRange=r=>(r.days||1)>1?`${dshort(dparse(r.date))} – ${dshort(addD(dpars
 const NAME_OK=/^[א-תA-Za-z ׳״.-]+$/;
 const fixQ=x=>x.replace(/"/g,"״").replace(/'/g,"׳").replace(/\s+/g," ").trim();
 const norm=x=>String(x||"").replace(/[׳״"'.()-]/g,"").replace(/\s+/g," ").trim().toLowerCase();
-let st={fav:[],big:true,freq:2,from:8,to:22,on:true,shabbat:true,dt:0,dd:0,mine:[]};
+let st={fav:[],big:true,freq:2,from:8,to:22,on:true,shabbat:true,dt:0,dd:0,bg:"mix",mine:[]};
 try{const s=JSON.parse(localStorage.getItem("dibur")||"null");if(s)st=Object.assign(st,s)}catch(e){}
 const save=()=>{try{localStorage.setItem("dibur",JSON.stringify(st))}catch(e){}};
-let Q=[],topic="הכל",cur=0,uid=0,todays=[],isAdmin=false,favMode=false,PENDING=0,MISSING=[];
+let IMGS=[],Q=[],topic="הכל",cur=0,uid=0,todays=[],isAdmin=false,favMode=false,PENDING=0,MISSING=[];
 
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2000)}
 function dedHTML(list){if(!list||!list.length)return"";return list.map(r=>`<div class="ded"><svg viewBox="0 0 14 18"><path d="M7 1c1 1.6 2.4 2.6 2.4 4.3A2.4 2.4 0 014.6 5.3C4.6 3.6 6 2.6 7 1z" fill="#f39a3a"/><rect x="4.5" y="8" width="5" height="9" rx="1" fill="#e8c48a"/></svg>הדיבור מוקדש ${esc(r.type)} ${esc(r.name)}</div>`).join("<br>")}
+function art(k,id){
+  const usePhoto=IMGS.length&&(st.bg==="photo"||(st.bg==="mix"&&k%2===0));
+  if(!usePhoto)return mandala(k,id);
+  const im=IMGS[Math.floor(k/(st.bg==="mix"?2:1))%IMGS.length];
+  return `<img class="photo" src="${esc(im.f)}" alt="${esc(im.he)}" loading="lazy"><span class="credit">${esc(im.he)} · 📷 ${esc(im.a)}</span>`;
+}
 function dedFor(i){const n=todays.length;if(n<=3)return todays;const o=(Math.abs(i)*3)%n;return [0,1,2].map(j=>todays[(o+j)%n])}
 function qClass(t){const l=len(t);return "q"+(l>150?" xl":l>85?" long":"")}
 function show(i,anim){
   if(!Q.length)return;cur=(i+Q.length)%Q.length;const x=Q[cur];
-  $("art").innerHTML=mandala(cur,"a"+(uid++));$("q").textContent="״"+x.t+"״";$("q").className=qClass(x.t);$("src").textContent="("+x.s+")";
+  $("art").innerHTML=art(cur,"a"+(uid++));$("q").textContent="״"+x.t+"״";$("q").className=qClass(x.t);$("src").textContent="("+x.s+")";
   $("ded").innerHTML=dedHTML(dedFor(cur));
   $("favBtn").classList.toggle("fav",st.fav.includes(x.t));
   if(anim){const c=$("card");c.classList.remove("fade");void c.offsetWidth;c.classList.add("fade")}
@@ -89,7 +95,7 @@ function go(v){
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.v===v||(["admin","login"].includes(v)&&x.dataset.v==="set")));
   if(v==="fav")renderLib(true);if(v==="lib")renderLib(false);if(v==="set")renderSet();if(v==="ded"){renderDed();refreshMine()}if(v==="admin")renderAdmin();
 }
-function mini(list,empty){return list.length?list.map(x=>{const k=Q.indexOf(x);return `<div class="mini" data-k="${k}"><div class="dot">${mandala(k,"m"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"")}</div><div><p>${esc(len(x.t)>95?x.t.slice(0,110)+"…":x.t)}</p><div class="sub">#${x.n||k+1} · ${esc(x.s)}</div></div></div>`}).join(""):`<div class="empty">${empty}</div>`}
+function mini(list,empty){return list.length?list.map(x=>{const k=Q.indexOf(x);return `<div class="mini" data-k="${k}"><div class="dot">${mandala(k,"m"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"").replace(/<rect width="360" height="300"\/>/g,"")}</div><div><p>${esc(len(x.t)>95?x.t.slice(0,110)+"…":x.t)}</p><div class="sub">#${x.n||k+1} · ${esc(x.s)}</div></div></div>`}).join(""):`<div class="empty">${empty}</div>`}
 function renderLib(fav){
   favMode=fav;document.querySelector("#v-lib h2").textContent=fav?"המועדפים שלי":"כל הדיבורים";
   $("search").style.display=$("topics").style.display=fav?"none":"";
@@ -116,6 +122,8 @@ async function refreshMine(){
 function hrs(){const r=[];for(let h=st.from;h<=st.to;h+=st.freq)r.push(h);return r}
 function renderSet(){
   $("size").innerHTML=[[0,"רגיל"],[1,"גדול"]].map(([v,l])=>`<button class="chip${+st.big===v?" on":""}" data-z="${v}">${l}</button>`).join("");
+  $("bgSel").innerHTML=[["mix","מתחלף"],["photo","תמונות"],["mandala","מנדלות"]].map(([v,l])=>`<button class="chip${st.bg===v?" on":""}" data-bg="${v}">${l}</button>`).join("");
+  $("credits").innerHTML=IMGS.map(im=>`<div class="sub" style="padding:3px 0">${esc(im.he)} – ${esc(im.a)} · ${esc(im.lic)} · <a href="${esc(im.src)}" target="_blank" rel="noopener">מקור</a></div>`).join("");
   $("freq").innerHTML=[[1,"כל שעה"],[2,"כל שעתיים"],[3,"כל 3 שעות"],[4,"כל 4 שעות"],[24,"פעם ביום"]].map(([v,l])=>`<button class="chip${st.freq===v?" on":""}" data-f="${v}">${l}</button>`).join("");
   const opt=sel=>Array.from({length:24},(_,h)=>`<option value="${h}"${h===sel?" selected":""}>${String(h).padStart(2,"0")}:00</option>`).join("");
   $("from").innerHTML=opt(st.from);$("to").innerHTML=opt(st.to);$("on").checked=st.on;$("shabbat").checked=st.shabbat;
@@ -153,10 +161,15 @@ async function renderAdmin(){
 }
 function pop(){
   if(!Q.length)return;const k=Math.floor(Math.random()*Q.length),x=Q[k];
-  if(st.big){$("bigArt").innerHTML=mandala(k,"b"+(uid++));$("bigQ").textContent="״"+x.t+"״";$("bigQ").className=qClass(x.t);$("bigSrc").textContent="("+x.s+")";$("bigDed").innerHTML=dedHTML(dedFor(k));$("bigFav").classList.toggle("fav",st.fav.includes(x.t));$("big").dataset.k=k;$("big").classList.add("on");return}
-  $("noteIcon").innerHTML=mandala(k,"n"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"");
-  $("noteTxt").textContent=nk(x.t);const n=$("note");n.dataset.k=k;n.classList.add("on");clearTimeout(pop.t);pop.t=setTimeout(()=>n.classList.remove("on"),6000);
+  if(st.big){$("bigArt").innerHTML=art(k,"b"+(uid++));$("bigQ").textContent="״"+x.t+"״";$("bigQ").className=qClass(x.t);$("bigSrc").textContent="("+x.s+")";$("bigDed").innerHTML=dedHTML(dedFor(k));$("bigFav").classList.toggle("fav",st.fav.includes(x.t));$("big").dataset.k=k;$("big").classList.add("on");return}
+  $("noteIcon").innerHTML=mandala(k,"n"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"").replace(/<rect width="360" height="300"\/>/g,"");
+  $("noteTxt").textContent=nk(x.t);const n=$("note");n.dataset.k=k;n.classList.add("on");
+  const p=$("noteTxt");$("noteMore").hidden=!(p.scrollHeight>p.clientHeight+2);
+  n.ms=Math.min(15000,Math.max(6000,2500+len(x.t)*55));noteTimer();
 }
+function noteTimer(){const n=$("note");clearTimeout(pop.t);if(n.held)return;pop.t=setTimeout(()=>n.classList.remove("on"),n.ms||6000)}
+["pointerenter","touchstart"].forEach(ev=>$("note").addEventListener(ev,()=>{$("note").held=true;clearTimeout(pop.t)},{passive:true}));
+["pointerleave","touchend","touchcancel"].forEach(ev=>$("note").addEventListener(ev,()=>{$("note").held=false;noteTimer()},{passive:true}));
 const toggleFav=t=>{const i=st.fav.indexOf(t);i<0?st.fav.push(t):st.fav.splice(i,1);save();toast(i<0?"נשמר במועדפים":"הוסר מהמועדפים");return i<0};
 
 $("nextBtn").onclick=()=>{let n;do{n=Math.floor(Math.random()*Q.length)}while(n===cur&&Q.length>1);show(n,true)};
@@ -172,6 +185,7 @@ document.addEventListener("click",async e=>{
   if(c&&c.dataset.t!==undefined){topic=c.dataset.t;renderLib(false);return}
   if(c&&c.dataset.dt!==undefined){st.dt=+c.dataset.dt;save();renderDed();return}
   if(c&&c.dataset.z!==undefined){st.big=c.dataset.z==="1";save();renderSet();return}
+  if(c&&c.dataset.bg!==undefined){st.bg=c.dataset.bg;save();renderSet();show(cur);return}
   if(c&&c.dataset.f!==undefined){st.freq=+c.dataset.f;save();renderSet();return}
   if(c&&c.dataset.dd!==undefined){st.dd=+c.dataset.dd;save();renderDed();return}
   const ed=e.target.closest("[data-edit]");if(ed){const box=ed.closest(".req"),sp=box.querySelector(".nm");if(box.querySelector(".nmEdit"))return;
@@ -224,6 +238,7 @@ async function loadToday(){
 let BUNDLE=[];
 (async()=>{
   try{BUNDLE=await (await fetch("sayings.json")).json()}catch(e){BUNDLE=[]}
+  try{IMGS=await (await fetch("images.json")).json()}catch(e){IMGS=[]}
   Q=BUNDLE.slice();cur=Math.floor(Math.random()*Math.max(1,Q.length));show(cur);
   try{const ss=await getDocs(collection(db,"sayings"));if(ss.size){Q=ss.docs.map(d=>d.data()).sort((a,b)=>a.n-b.n);cur=Math.min(cur,Q.length-1);show(cur)}}catch(e){}
   loadToday();

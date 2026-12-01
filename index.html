@@ -81,7 +81,8 @@ textarea{min-height:70px;resize:vertical}
 .note.on{transform:none}
 .note .ap{width:40px;height:40px;border-radius:10px;flex:none;overflow:hidden}
 .note .t{display:flex;justify-content:space-between;font:600 14px Rubik}.note .t span{font-weight:400;color:#8a7a6a;font-size:13px}
-.note p{margin:2px 0 0;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note p{margin:2px 0 0;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.note .more{font:500 12.5px Rubik;color:#1f6f6a;margin-top:3px}
 .big{position:absolute;inset:0;z-index:45;background:rgba(30,15,40,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:64px 16px 36px;opacity:0;pointer-events:none;transition:opacity .35s}
 .big.on{opacity:1;pointer-events:auto}
 .big .card{width:100%;max-height:100%;overflow-y:auto;transform:scale(.9) translateY(20px);transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
@@ -99,6 +100,11 @@ textarea{min-height:70px;resize:vertical}
 .prev{display:flex;justify-content:center}
 @media (prefers-reduced-motion:reduce){.fade{animation:none}.note,.big,.big .card{transition:none}.spin{animation:none}}
 .load{text-align:center;color:#8a6a4a;padding:40px 0}
+.art img.photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 30s ease-in-out infinite alternate}
+.art:has(img.photo)::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(255,253,247,.55));pointer-events:none}
+.credit{position:absolute;bottom:6px;left:8px;z-index:2;font:500 10.5px Rubik;color:#fff;background:rgba(0,0,0,.38);border-radius:8px;padding:2px 7px;max-width:80%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.art img.photo{animation:none}}
 .tag.gone{background:#eee6dc;color:#7a6a5a}.tag.warn{background:#fde2dc;color:#a3261d;margin:4px 0 0}
 .req .tag{margin-inline-start:0}.req b+.tag{margin-inline-start:6px}
 .nmrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -116,7 +122,7 @@ textarea{min-height:70px;resize:vertical}
 <div class="scr" id="scr">
   <div class="note" id="note" role="button" tabindex="0" aria-label="פתח חיזוק">
     <div class="ap" id="noteIcon"></div>
-    <div style="flex:1"><div class="t">דיבור של אמת <span>עכשיו</span></div><p id="noteTxt"></p></div>
+    <div style="flex:1"><div class="t">דיבור של אמת <span>עכשיו</span></div><p id="noteTxt"></p><div class="more" id="noteMore" hidden>לחצו להמשך ←</div></div>
   </div>
   <div class="big" id="big" role="dialog" aria-label="חיזוק">
     <div class="card">
@@ -191,6 +197,7 @@ textarea{min-height:70px;resize:vertical}
       <h2>הגדרות פופ-אפים</h2>
       <div class="box"><div class="row"><div><div class="lbl">חיזוקים קופצים</div><div class="sub">התראה עם דיבור לאורך היום</div></div><label class="sw"><input type="checkbox" id="on" checked aria-label="הפעלת התראות"><span></span></label></div></div>
       <div class="box"><div class="lbl">גודל הפופ-אפ</div><div class="sub">רגיל – פס קטן למעלה · גדול – כרטיס עם מנדלה על כל המסך</div><div class="chips" id="size"></div></div>
+      <div class="box"><div class="lbl">רקע החיזוק</div><div class="sub">תמונות של ארץ ישראל וקברי צדיקים, מנדלות, או מתחלף ביניהם</div><div class="chips" id="bgSel"></div></div>
       <div class="box"><div class="lbl">כל כמה זמן?</div><div class="chips" id="freq"></div></div>
       <div class="box">
         <div class="row"><span class="lbl">משעה</span><select id="from"></select></div>
@@ -200,6 +207,7 @@ textarea{min-height:70px;resize:vertical}
       </div>
       <div class="box"><div class="row"><div><div class="lbl">לא בשבת ובחג</div><div class="sub">משקט את ההתראות מכניסת שבת עד צאתה</div></div><label class="sw"><input type="checkbox" id="shabbat" checked aria-label="שקט בשבת"><span></span></label></div></div>
       <button class="btn main" id="demoBtn" style="width:100%">נסו פופ-אפ עכשיו</button>
+      <details class="box" style="margin-top:14px"><summary class="lbl" style="cursor:pointer">קרדיטים לתמונות</summary><div class="sub" style="margin:6px 0">התמונות מוויקישיתוף, ברישיונות חופשיים.</div><div id="credits"></div></details>
       <button class="btn ghost" id="adminBtn" style="width:100%;margin-top:22px">כניסת מנהל</button>
     </section>
   </div>
