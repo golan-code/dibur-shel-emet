@@ -54,7 +54,7 @@ function mandala(seed,uid){
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const nk=x=>x.replace(/[֑-ׇ]/g,"").replace(/־/g," ");
+const nk=x=>x.replace(/־/g," ").replace(/[֑-ׇ]/g,"").replace(/ {2,}/g," ");
 const len=x=>nk(x).length;
 const TYPES=["לעילוי נשמת","לרפואת","להצלחת","לזיווג הגון של"];
 const day=o=>{const d=new Date();d.setDate(d.getDate()+o);return d};
@@ -163,10 +163,15 @@ function pop(){
   if(!Q.length)return;const k=Math.floor(Math.random()*Q.length),x=Q[k];
   if(st.big){$("bigArt").innerHTML=art(k,"b"+(uid++));$("bigQ").textContent="״"+x.t+"״";$("bigQ").className=qClass(x.t);$("bigSrc").textContent="("+x.s+")";$("bigDed").innerHTML=dedHTML(dedFor(k));$("bigFav").classList.toggle("fav",st.fav.includes(x.t));$("big").dataset.k=k;$("big").classList.add("on");return}
   $("noteIcon").innerHTML=mandala(k,"n"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"").replace(/<rect width="360" height="300"\/>/g,"");
-  $("noteTxt").textContent=nk(x.t);const n=$("note");n.dataset.k=k;n.classList.add("on");
-  const p=$("noteTxt");$("noteMore").hidden=!(p.scrollHeight>p.clientHeight+2);
+  const n=$("note");n.dataset.k=k;n.classList.add("on");
+  $("noteMore").hidden=!fitNote(nk(x.t));
   n.ms=Math.min(15000,Math.max(6000,2500+len(x.t)*55));noteTimer();
 }
+function fitNote(txt){ // מציג עד 5 שורות; אם ארוך יותר — חותך במילה שלמה ומוסיף "…" (בלי line-clamp, שנשבר בספארי)
+  const p=$("noteTxt");p.textContent=txt;if(p.scrollHeight<=p.clientHeight+1)return false;
+  const w=txt.split(" ");let lo=1,hi=w.length;
+  while(lo<hi){const m=(lo+hi+1)>>1;p.textContent=w.slice(0,m).join(" ")+"…";if(p.scrollHeight<=p.clientHeight+1)lo=m;else hi=m-1}
+  p.textContent=w.slice(0,lo).join(" ")+"…";return true}
 function noteTimer(){const n=$("note");clearTimeout(pop.t);if(n.held)return;pop.t=setTimeout(()=>n.classList.remove("on"),n.ms||6000)}
 ["pointerenter","touchstart"].forEach(ev=>$("note").addEventListener(ev,()=>{$("note").held=true;clearTimeout(pop.t)},{passive:true}));
 ["pointerleave","touchend","touchcancel"].forEach(ev=>$("note").addEventListener(ev,()=>{$("note").held=false;noteTimer()},{passive:true}));
