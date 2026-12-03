@@ -166,6 +166,10 @@ function renderSet(){
   $("adminBtn").innerHTML=isAdmin?`ניהול הקדשות${PENDING?` <span class="badge">${PENDING} ממתינות</span>`:""}`:"כניסת מנהל";
 }
 async function countPending(){if(!isAdmin)return;try{const s=await getDocs(query(collection(db,"dedications"),where("status","==","pending")));PENDING=s.docs.filter(d=>dEnd(d.data())>=dkey(new Date())).length}catch(e){}if(document.querySelector("#v-set.on"))renderSet()}
+// עדכון למבקש בוואטסאפ (חינם: נפתח וואטסאפ עם הודעה מוכנה, גולן לוחץ "שלח")
+function waNum(p){let d=String(p||"").replace(/[^0-9+]/g,"");if(d.startsWith("+"))return d.slice(1);d=d.replace(/\D/g,"");if(d.startsWith("00"))return d.slice(2);if(d.startsWith("0"))return "972"+d.slice(1);return d}
+function waLink(r){const t=`שלום! 🙏\nההקדשה "${r.type} ${r.name}" אושרה ועלתה באפליקציה "דיבור של אמת" – ${dRange(r)}.\nתודה שאתם מרבים דיבור של אמת בעולם.\nhttps://golan-code.github.io/dibur-shel-emet/`;return `https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(t)}`}
+const waSent=()=>{try{return JSON.parse(localStorage.getItem("dibur-wa"))||[]}catch(e){return[]}};
 async function renderAdmin(){
   if(!isAdmin){go("login");return}
   $("adminWho").textContent="מחובר כ-"+auth.currentUser.email+" · רק אתה רואה את המסך הזה";
@@ -175,7 +179,7 @@ async function renderAdmin(){
     $("sayCount").textContent=`${PACK.length} דיבורים בשרת`+(MISSING.length?` · ${MISSING.length} חדשים מחכים`:" · הכל מעודכן");
     $("seedBtn").textContent=MISSING.length?`עדכון (${MISSING.length})`:"מעודכן ✓";$("seedBtn").disabled=!MISSING.length;
     const snap=await getDocs(query(collection(db,"dedications"),where("date",">=",dkey(day(-7)))));
-    const rows=[];for(const d of snap.docs){const r={id:d.id,...d.data()};if(r.status!=="approved"){try{const c=await getDoc(doc(db,"dedicationContacts",d.id));if(c.exists())r.phone=c.data().phone}catch(e){}}rows.push(r)}
+    const rows=[];for(const d of snap.docs){const r={id:d.id,...d.data()};if(r.status!=="approved"||dEnd(r)>=dkey(new Date())){try{const c=await getDoc(doc(db,"dedicationContacts",d.id));if(c.exists())r.phone=c.data().phone}catch(e){}}rows.push(r)}
     const today=dkey(new Date()),live=rows.filter(r=>dEnd(r)>=today),old=rows.length-live.length;
     const byDate=(a,b)=>a.date.localeCompare(b.date);
     const pend=live.filter(r=>r.status!=="approved").sort(byDate),appr=live.filter(r=>r.status==="approved").sort(byDate);
@@ -189,7 +193,7 @@ async function renderAdmin(){
     const card=(r,p)=>`<div class="req" data-id="${esc(r.id)}"><div class="nmrow"><b>${esc(r.type)} <span class="nm">${esc(r.name)}</span></b>${p?`<button class="edit" data-edit="${esc(r.id)}" aria-label="תיקון שם">✎ תיקון</button>`:""}</div>
       ${p&&full(r)?`<span class="tag warn">📅 ${(r.days||1)>1?"יש יום מלא בשבוע הזה":"היום הזה מלא"} (${CAP}/${CAP})</span><button class="chip sm2" data-move="${esc(r.id)}" data-to="${nextFree(r.date,r.days||1)}">העבר ל${dname(dparse(nextFree(r.date,r.days||1)))}</button>`:""}${p&&dup(r)?`<span class="tag warn">כפילות? יש כבר הקדשה זהה</span>`:""}${p&&/[A-Za-z]/.test(r.name)?`<span class="tag">אנגלית</span>`:""}
       <div class="sub">${esc(dRange(r))}${r.from?" · מאת "+esc(r.from):""}${r.phone?` · <span dir="ltr" style="white-space:nowrap">${esc(r.phone)}</span>`:""}</div>
-      <div class="acts2">${p?`<button class="btn main sm" data-ok="${esc(r.id)}">אישור</button><button class="chip" data-del="${esc(r.id)}">דחייה</button>`:`<span class="tag">${r.date<=today?"באוויר עכשיו":"מתוכנן"}</span><button class="chip sm2" data-del="${esc(r.id)}">מחיקה</button>`}</div></div>`;
+      <div class="acts2">${p?`<button class="btn main sm" data-ok="${esc(r.id)}">אישור</button><button class="chip" data-del="${esc(r.id)}">דחייה</button>`:`<span class="tag">${r.date<=today?"באוויר עכשיו":"מתוכנן"}</span>${r.phone?(waSent().includes(r.id)?`<span class="tag">📲 עודכן ✓</span>`:`<a class="btn wa sm" data-wa="${esc(r.id)}" href="${esc(waLink(r))}" target="_blank" rel="noopener">📲 עדכון בוואטסאפ</a>`):""}<button class="chip sm2" data-del="${esc(r.id)}">מחיקה</button>`}</div></div>`;
     $("admin").innerHTML=`<div class="stats"><div><b>${pend.length}</b><span>ממתינות</span></div><div><b>${onToday}</b><span>באוויר היום</span></div><div><b>${appr.length-onToday}</b><span>מתוכננות</span></div></div><span class="lbl">עומס בשבוע הקרוב (מאושרות)</span><div class="load7">${load7}</div>`+
       (pend.length?`<button class="btn main" id="okAll" style="width:100%;margin:4px 0 10px">אישור הכל (${pend.length})</button><div class="box"><span class="lbl">ממתינות לאישור</span>${pend.map(r=>card(r,1)).join("")}</div>`:`<div class="box empty" style="padding:18px">אין בקשות שממתינות 🙏</div>`)+
       (appr.length?`<div class="box"><span class="lbl">באוויר ומתוכננות</span>${appr.map(r=>card(r,0)).join("")}</div>`:"")+
@@ -236,6 +240,7 @@ document.addEventListener("click",async e=>{
     sp.outerHTML=`<span class="nmEdit"><input type="text" value="${esc(sp.textContent)}" maxlength="60"><button class="btn main sm" data-save="${esc(ed.dataset.edit)}">שמירה</button></span>`;ed.remove();box.querySelector("input").focus();return}
   const sv=e.target.closest("[data-save]");if(sv){const v=fixQ(sv.previousElementSibling.value);if(v.length<2||!NAME_OK.test(v)){toast("שם לא תקין");return}
     try{await updateDoc(doc(db,"dedications",sv.dataset.save),{name:v});await rebuildLive();toast("השם תוקן");renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
+  const wa=e.target.closest("[data-wa]");if(wa){const L=waSent();L.push(wa.dataset.wa);try{localStorage.setItem("dibur-wa",JSON.stringify(L.slice(-200)))}catch(er){}setTimeout(renderAdmin,800);return}
   const mv=e.target.closest("[data-move]");if(mv){try{await updateDoc(doc(db,"dedications",mv.dataset.move),{date:mv.dataset.to});await rebuildLive();toast("ההקדשה הועברה");renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
   const ok=e.target.closest("[data-ok]");if(ok){const rr=(await getDoc(doc(db,"dedications",ok.dataset.ok))).data();if(rr&&leftR(rr.date,rr.days||1)<=0){toast("היום מלא – העבירו קודם ליום פנוי");return}try{await updateDoc(doc(db,"dedications",ok.dataset.ok),{status:"approved"});await rebuildLive();toast("ההקדשה אושרה ועלתה לאוויר");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
   const del=e.target.closest("[data-del]");if(del){try{const b=writeBatch(db);b.delete(doc(db,"dedications",del.dataset.del));b.delete(doc(db,"dedicationContacts",del.dataset.del));await b.commit();await rebuildLive();toast("נמחק");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}}
