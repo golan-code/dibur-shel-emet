@@ -74,7 +74,7 @@ async function rebuildLive(){
   const from=dkey(day(-7)),t0=dkey(day(-1)),t1=dkey(day(60));
   const s=await getDocs(query(collection(db,"dedications"),where("date",">=",from)));
   const ded={};
-  s.docs.map(d=>d.data()).filter(r=>r.status==="approved").forEach(r=>{for(let i=0;i<(r.days||1);i++){const k=dkey(addD(dparse(r.date),i));if(k<t0||k>t1)continue;(ded[k]=ded[k]||[]).push({type:r.type,name:r.name,days:r.days||1})}});
+  s.docs.map(d=>d.data()).filter(r=>r.status==="approved").forEach(r=>{for(let i=0;i<(r.days||1);i++){const k=dkey(addD(dparse(r.date),i));if(k<t0||k>t1)continue;ded[k]=ded[k]||[];if(ded[k].some(x=>x.type===r.type&&norm(x.name)===norm(r.name)))continue;ded[k].push({type:r.type,name:r.name,days:r.days||1})}});
   let v=LIVE&&LIVE.v||0;try{const o=await getDoc(doc(db,"config","live"));if(o.exists())v=o.data().v||v}catch(e){}
   const b=writeBatch(db);b.set(doc(db,"config","live"),{v,ded,at:serverTimestamp()});await b.commit();
   LIVE={v,ded};setCal();try{localStorage.setItem("dibur-live",JSON.stringify({day:dkey(new Date()),at:Date.now(),d:LIVE}))}catch(e){}
@@ -110,6 +110,10 @@ function mandFor(k){
   const i=Math.floor(Math.abs(k)/(st.bg==="mix"?2:1)),L=(i%2&&tz.length)||!tp.length?tz:tp;return L.length?L[Math.floor(i/2)%L.length]:MANDS[k%MANDS.length]}
 function mandImg(k){const m=mandFor(k);if(!m)return"";return `<div class="mnd"><img src="${esc(m.f)}" alt="${esc(m.he)}">${m.c?`<img class="still" src="${esc(m.f)}" alt="" style="--c:${m.c*100}%">`:""}</div>`}
 function mandSmall(k){const m=mandFor(k);return m?`<img class="ms" src="${esc(m.s)}" alt="">`:mandala(k,"m"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"").replace(/<rect width="360" height="300"\/>/g,"")}
+function artInfo(k){
+  const usePhoto=IMGS.length&&(st.bg==="photo"||(st.bg==="mix"&&k%2===0));
+  if(usePhoto){const im=IMGS[Math.floor(k/(st.bg==="mix"?2:1))%IMGS.length];return{kind:"photo",src:im.f,credit:`${im.he} · 📷 ${im.a} · ${im.lic}`}}
+  const m=mandFor(k);return m?{kind:"mand",src:m.f}:null}
 function art(k,id){
   const usePhoto=IMGS.length&&(st.bg==="photo"||(st.bg==="mix"&&k%2===0));
   if(!usePhoto)return MANDS.length?mandImg(k):mandala(k,id);
@@ -122,7 +126,7 @@ function show(i,anim){
   if(!Q.length)return;cur=(i+Q.length)%Q.length;const x=Q[cur];
   $("art").innerHTML=art(cur,"a"+(uid++));$("q").textContent="״"+x.t+"״";$("q").className=qClass(x.t);$("src").textContent="("+x.s+")";
   $("ded").innerHTML=dedHTML(dedFor(cur));
-  $("favBtn").classList.toggle("fav",st.fav.includes(x.t));
+  $("favBtn").classList.toggle("fav",st.fav.includes(x.t));clearTimeout(window.__pc);window.__pc=setTimeout(prepCard,700);
   if(anim){const c=$("card");c.classList.remove("fade");void c.offsetWidth;c.classList.add("fade")}
 }
 function go(v){
@@ -194,7 +198,7 @@ async function renderAdmin(){
     const full=r=>leftR(r.date,r.days||1)<=0;
     const load7=Array.from({length:7},(_,i)=>{const k=dkey(day(i)),c=CAL[k]||0;return `<div class="${c>=CAP?"full":c>=CAP-2?"near":""}">${i===0?"היום":i===1?"מחר":dshort(day(i)).split(" ")[0]+"/"+(day(i).getMonth()+1)}<b>${c}/${CAP}</b></div>`}).join("");
     const card=(r,p)=>`<div class="req" data-id="${esc(r.id)}"><div class="nmrow"><b>${esc(r.type)}${sep(r)}<span class="nm">${esc(r.name)}</span></b>${p?`<button class="edit" data-edit="${esc(r.id)}" aria-label="תיקון שם">✎ תיקון</button>`:""}</div>
-      ${p&&full(r)?`<span class="tag warn">📅 ${(r.days||1)>1?"יש יום מלא בשבוע הזה":"היום הזה מלא"} (${CAP}/${CAP})</span><button class="chip sm2" data-move="${esc(r.id)}" data-to="${nextFree(r.date,r.days||1)}">העבר ל${dname(dparse(nextFree(r.date,r.days||1)))}</button>`:""}${p&&dup(r)?`<span class="tag warn">כפילות? יש כבר הקדשה זהה</span>`:""}${p&&/[A-Za-z]/.test(r.name)?`<span class="tag">אנגלית</span>`:""}
+      ${p&&full(r)?`<span class="tag warn">📅 ${(r.days||1)>1?"יש יום מלא בשבוע הזה":"היום הזה מלא"} (${CAP}/${CAP})</span><button class="chip sm2" data-move="${esc(r.id)}" data-to="${nextFree(r.date,r.days||1)}">העבר ל${dname(dparse(nextFree(r.date,r.days||1)))}</button>`:""}${dup(r)?`<span class="tag warn">כפילות? יש כבר הקדשה זהה</span>`:""}${p&&/[A-Za-z]/.test(r.name)?`<span class="tag">אנגלית</span>`:""}
       <div class="sub">${esc(dRange(r))}${r.from?" · מאת "+esc(r.from):""}${r.phone?` · <span dir="ltr" style="white-space:nowrap">${esc(r.phone)}</span>`:""}</div>
       <div class="acts2">${p?`<button class="btn main sm" data-ok="${esc(r.id)}">אישור</button><button class="chip" data-del="${esc(r.id)}">דחייה</button>`:`<span class="tag">${r.date<=today?"באוויר עכשיו":"מתוכנן"}</span>${r.phone?(waSent().includes(r.id)?`<span class="tag">📲 עודכן ✓</span>`:`<a class="btn wa sm" data-wa="${esc(r.id)}" href="${esc(waLink(r))}" target="_blank" rel="noopener">📲 עדכון בוואטסאפ</a>`):""}<button class="chip sm2" data-del="${esc(r.id)}">מחיקה</button>`}</div></div>`;
     $("admin").innerHTML=`<div class="stats"><div><b>${pend.length}</b><span>ממתינות</span></div><div><b>${onToday}</b><span>באוויר היום</span></div><div><b>${appr.length-onToday}</b><span>מתוכננות</span></div></div><span class="lbl">עומס בשבוע הקרוב (מאושרות)</span><div class="load7">${load7}</div>`+
@@ -226,9 +230,51 @@ const toggleFav=t=>{const i=st.fav.indexOf(t);i<0?st.fav.push(t):st.fav.splice(i
 $("nextBtn").onclick=()=>{let n;do{n=Math.floor(Math.random()*Q.length)}while(n===cur&&Q.length>1);show(n,true)};
 $("favBtn").onclick=()=>{toggleFav(Q[cur].t);show(cur)};
 $("bigFav").onclick=()=>$("bigFav").classList.toggle("fav",toggleFav(Q[+$("big").dataset.k].t));
-$("shareBtn").onclick=async()=>{const x=Q[cur];const txt=`״${nk(x.t)}״\n(${x.s})${todays.length?`\n\nמוקדש ${dedFor(cur).map(r=>r.type+sep(r)+r.name).join(", ")}`:""}\n\nמתוך דיבור של אמת\n${location.origin+location.pathname}`;
-  if(navigator.share){try{await navigator.share({text:txt});return}catch(e){if(e.name==="AbortError")return}}
-  navigator.clipboard?.writeText(txt).then(()=>toast("הועתק – אפשר להדביק בוואטסאפ"),()=>toast("לא ניתן להעתיק"))};
+const SITE="https://golan-code.github.io/dibur-shel-emet/";
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+function wrapLines(ctx,text,w){const words=text.split(" ");const L=[];let line="";for(const wd of words){const t=line?line+" "+wd:wd;if(ctx.measureText(t).width>w&&line){L.push(line);line=wd}else line=t}if(line)L.push(line);return L}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+// כרטיס שיתוף: תמונה מעוצבת של החיזוק (נוצרת בטלפון, בלי שרת)
+async function makeCard(k){
+  const x=Q[k],W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d");
+  try{await Promise.all(['900 40px "Frank Ruhl Libre"','700 40px "Frank Ruhl Libre"','500 40px "Frank Ruhl Libre"','500 30px Rubik','700 30px Rubik'].map(f=>document.fonts.load(f,"אבג")))}catch(e){}
+  g.direction="rtl";g.textAlign="center";g.textBaseline="alphabetic";
+  const bg=g.createLinearGradient(0,0,W,H);bg.addColorStop(0,"#ffd98f");bg.addColorStop(1,"#f4a27f");g.fillStyle=bg;g.fillRect(0,0,W,H);
+  const M=44,CW=W-2*M,CH=H-2*M;g.save();g.shadowColor="rgba(120,50,10,.28)";g.shadowBlur=40;g.shadowOffsetY=12;rr(g,M,M,CW,CH,46);g.fillStyle="#fff8ec";g.fill();g.restore();
+  const AH=560,a=artInfo(k);g.save();rr(g,M,M,CW,CH,46);g.clip();g.beginPath();g.rect(M,M,CW,AH);g.clip();g.fillStyle="#fbf3e2";g.fillRect(M,M,CW,AH);
+  if(a){try{const im=await loadImg(a.src);
+    if(a.kind==="mand"){const s2=AH-36;g.save();g.beginPath();g.arc(W/2,M+18+s2/2,s2/2-2,0,7);g.clip();g.drawImage(im,W/2-s2/2,M+18,s2,s2);g.restore()}
+    else{const r=Math.max(CW/im.width,AH/im.height),iw=im.width*r,ih=im.height*r;g.drawImage(im,M+(CW-iw)/2,M+(AH-ih)/2,iw,ih)}}catch(e){}}
+  const fade=g.createLinearGradient(0,M+AH-120,0,M+AH);fade.addColorStop(0,"rgba(255,248,236,0)");fade.addColorStop(1,"rgba(255,248,236,1)");g.fillStyle=fade;g.fillRect(M,M+AH-120,CW,120);g.restore();
+  if(a&&a.credit){g.font='500 19px Rubik';g.textAlign="left";g.direction="rtl";g.fillStyle="rgba(60,40,20,.7)";g.fillText(a.credit,M+24,M+AH-16);g.textAlign="center"}
+  rr(g,W-M-96,M+14,74,38,19);g.fillStyle="rgba(255,248,236,.85)";g.fill();g.font='700 24px "Frank Ruhl Libre"';g.fillStyle="#7a5a3a";g.textAlign="center";g.fillText("בס״ד",W-M-59,M+41);g.textAlign="center";
+  const ded=dedFor(k).slice(0,3),dedH=ded.length?ded.length*58+14:0,top=M+AH+36,bottom=H-M-150-dedH;
+  const q="״"+x.t+"״";let fs=60,L;for(;fs>=30;fs-=2){g.font=`700 ${fs}px "Frank Ruhl Libre"`;L=wrapLines(g,q,CW-130);if(L.length*fs*1.55+fs*1.6<=bottom-top)break}
+  const lh=fs*1.55,blockH=L.length*lh+fs*1.4;let y=top+Math.max(0,(bottom-top-blockH)/2)+fs;
+  g.fillStyle="#2a1d14";for(const l of L){g.fillText(l,W/2,y);y+=lh}
+  g.font=`500 ${Math.round(Math.max(24,fs*.5))}px "Frank Ruhl Libre"`;g.fillStyle="#7a5a3a";g.fillText("("+x.s+")",W/2,y+fs*.15);
+  let dy=H-M-140-dedH+10;g.font='500 27px Rubik';
+  for(const r of ded){const t="הדיבור מוקדש "+r.type+sep(r)+r.name,tw=Math.min(g.measureText(t).width,CW-140)+80;rr(g,W/2-tw/2,dy,tw,46,23);g.fillStyle="#fbe6c6";g.fill();
+    g.fillStyle="#f39a3a";g.beginPath();g.ellipse(W/2+tw/2-30,dy+15,5,8,0,0,7);g.fill();g.fillStyle="#e8c48a";g.fillRect(W/2+tw/2-34,dy+22,8,15);
+    g.fillStyle="#6a4a2a";g.fillText(t,W/2-10,dy+32,CW-160);dy+=58}
+  g.strokeStyle="#e9cfa3";g.lineWidth=2;g.beginPath();g.moveTo(M+90,H-M-112);g.lineTo(W-M-90,H-M-112);g.stroke();
+  g.fillStyle="#c9962f";g.font='26px serif';g.fillText("✦",W/2,H-M-103);
+  g.font='900 44px "Frank Ruhl Libre"';g.fillStyle="#a3261d";g.fillText("דיבור של אמת",W/2,H-M-50);
+  g.font='500 22px Rubik';g.fillStyle="#7a5a3a";g.fillText("חיזוקים מדברי רבי נחמן מברסלב לאורך היום",W/2,H-M-18);
+  return await new Promise(ok=>c.toBlob(ok,"image/jpeg",.9))}
+let CARD={k:-1,blob:null};
+async function prepCard(){const k=cur;try{const b=await makeCard(k);if(k===cur)CARD={k,blob:b}}catch(e){}}
+async function shareCard(){
+  const x=Q[cur];const txt=`מתוך "דיבור של אמת" – חיזוקים מדברי רבי נחמן\n${SITE}`;
+  let b=CARD.k===cur&&CARD.blob;
+  if(b){const f=new File([b],"dibur-shel-emet.jpg",{type:"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:txt});return}catch(e){if(e.name==="AbortError")return}}}
+  else{toast("מכין תמונה…");await prepCard();b=CARD.blob}
+  if(!b){const t=`״${nk(x.t)}״\n(${x.s})\n\n${txt}`;if(navigator.share){try{await navigator.share({text:t});return}catch(e){if(e.name==="AbortError")return}}navigator.clipboard?.writeText(t).then(()=>toast("הועתק"));return}
+  const u=URL.createObjectURL(b);$("shareImg").src=u;$("shareDl").href=u;$("shareBox").classList.add("on")}
+$("shareBtn").onclick=shareCard;
+$("shareBox").onclick=e=>{if(e.target.id==="shareBox"||e.target.id==="shareClose")$("shareBox").classList.remove("on")};
+$("shareGo").onclick=async()=>{const f=new File([CARD.blob],"dibur-shel-emet.jpg",{type:"image/jpeg"});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:`מתוך "דיבור של אמת"\n${SITE}`})}catch(e){}}else{$("shareDl").click()}};
 $("tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)go(b.dataset.v)};
 document.addEventListener("click",async e=>{
   const m=e.target.closest(".mini");if(m){show(+m.dataset.k,true);go("home");return}
@@ -292,6 +338,7 @@ async function loadToday(){
   else if(db){try{const t=dkey(new Date()),keys=Array.from({length:7},(_,i)=>dkey(day(-i)));// גיבוי עד שהרשומה config/live תיווצר
     const s=await getDocs(query(collection(db,"dedications"),where("status","==","approved"),where("date","in",keys)));
     todays=s.docs.map(d=>d.data()).filter(r=>dEnd(r)>=t).sort((a,b)=>(a.days||1)-(b.days||1))}catch(e){todays=[]}}
+  {const seen=new Set();todays=todays.filter(r=>{const k=r.type+"|"+norm(r.name);if(seen.has(k))return false;seen.add(k);return true})}
   if(LIVE&&LIVE.v&&LIVE.v!==st.packV&&db){try{const p=await getDoc(doc(db,"config","pack"));if(p.exists()&&p.data().list&&p.data().list.length){const L=p.data().list.slice().sort((a,b)=>a.n-b.n);try{localStorage.setItem("dibur-pack",JSON.stringify(L))}catch(e){}st.packV=LIVE.v;save();Q=L;cur=Math.min(cur,Q.length-1)}}catch(e){}}
   if(Q.length)show(cur);
 }
