@@ -82,7 +82,10 @@ async function rebuildLive(){
 const left=k=>CAP-(CAL[k]||0);
 const leftR=(start,n)=>{let m=CAP;for(let i=0;i<n;i++)m=Math.min(m,left(dkey(addD(dparse(start),i))));return m};
 const nextFree=(start,n)=>{for(let i=0;i<60;i++){const k=dkey(addD(dparse(start),i));if(leftR(k,n)>0)return k}return null};
-const TYPES=["לעילוי נשמת","לרפואת","להצלחת","לזיווג הגון של"];
+const TYPES=["לעילוי נשמת","לרפואת","להצלחת","לזיווג הגון של","לזרעא חייא וקיימא ל"];
+// "...וקיימא ל" מתחבר לשם בלי רווח (לשרה בת רחל), ובשם באנגלית עם מקף (ל-David)
+const sep=r=>/ ל$/.test(r.type||"")?(/^[A-Za-z]/.test(r.name||"")?"-":""):" ";
+const tLabel=t=>t.replace(/ ל$/,"");
 const day=o=>{const d=new Date();d.setDate(d.getDate()+o);return d};
 const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const dname=d=>d.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"});
@@ -100,7 +103,7 @@ const save=()=>{try{localStorage.setItem("dibur",JSON.stringify(st))}catch(e){}}
 let MANDS=[],PACK=[],IMGS=[],Q=[],topic="הכל",cur=0,uid=0,todays=[],isAdmin=false,favMode=false,PENDING=0,MISSING=[];
 
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2000)}
-function dedHTML(list){if(!list||!list.length)return"";return list.map(r=>`<div class="ded"><svg viewBox="0 0 14 18"><path d="M7 1c1 1.6 2.4 2.6 2.4 4.3A2.4 2.4 0 014.6 5.3C4.6 3.6 6 2.6 7 1z" fill="#f39a3a"/><rect x="4.5" y="8" width="5" height="9" rx="1" fill="#e8c48a"/></svg>הדיבור מוקדש ${esc(r.type)} ${esc(r.name)}</div>`).join("<br>")}
+function dedHTML(list){if(!list||!list.length)return"";return list.map(r=>`<div class="ded"><svg viewBox="0 0 14 18"><path d="M7 1c1 1.6 2.4 2.6 2.4 4.3A2.4 2.4 0 014.6 5.3C4.6 3.6 6 2.6 7 1z" fill="#f39a3a"/><rect x="4.5" y="8" width="5" height="9" rx="1" fill="#e8c48a"/></svg>הדיבור מוקדש ${esc(r.type)}${sep(r)}<bdi>${esc(r.name)}</bdi></div>`).join("<br>")}
 // מנדלות מצוירות: לפי נושא הדיבור, לסירוגין עם מנדלות של ציוני צדיקים
 function mandFor(k){
   if(!MANDS.length)return null;const x=Q[k]||{},tz=MANDS.filter(m=>!m.t),tp=MANDS.filter(m=>m.t&&x.topic&&x.topic.startsWith(m.t));
@@ -137,7 +140,7 @@ function renderLib(fav){
   $("libList").innerHTML=mini(list,fav?"עוד אין מועדפים. לוחצים על הלב שליד הדיבור.":"לא נמצא דיבור");
 }
 function renderDed(){
-  $("dedType").innerHTML=TYPES.map((t,i)=>`<button type="button" class="chip${st.dt===i?" on":""}" data-dt="${i}">${t}</button>`).join("");
+  $("dedType").innerHTML=TYPES.map((t,i)=>`<button type="button" class="chip${st.dt===i?" on":""}" data-dt="${i}">${tLabel(t)}</button>`).join("");
   $("dDays").innerHTML=[["יום אחד",0],["שבוע",1]].map(([l,v])=>`<button type="button" class="chip${st.dd===v?" on":""}" data-dd="${v}">${l}</button>`).join("");
   $("dDateLbl").textContent=st.dd?"מאיזה יום? (7 ימים)":"באיזה יום?";
   const n=st.dd?7:1,cur=$("dDate").value;
@@ -147,7 +150,7 @@ function renderDed(){
   $("dPrev").innerHTML=dedHTML([{type:TYPES[st.dt],name:$("dName").value.trim()||"פלוני בן פלונית"}]);
   const today=dkey(new Date());
   const tag=r=>r.status==="approved"?(dEnd(r)<today?`<span class="tag gone">הסתיים</span>`:`<span class="tag">אושר ✓</span>`):dEnd(r)<today?`<span class="tag gone">לא פורסם</span>`:`<span class="tag wait">ממתין לאישור</span>`;
-  $("myDed").innerHTML=st.mine.length?st.mine.slice().reverse().map(r=>`<div class="req"><b>${esc(r.type)} ${esc(r.name)}</b>${tag(r)}<div class="sub">${esc(dRange(r))}</div></div>`).join(""):`<div class="sub" style="padding:6px 0">עדיין לא שלחתם הקדשה</div>`;
+  $("myDed").innerHTML=st.mine.length?st.mine.slice().reverse().map(r=>`<div class="req"><b>${esc(r.type)}${sep(r)}${esc(r.name)}</b>${tag(r)}<div class="sub">${esc(dRange(r))}</div></div>`).join(""):`<div class="sub" style="padding:6px 0">עדיין לא שלחתם הקדשה</div>`;
 }
 async function refreshMine(){
   if(!st.mine.length)return;let ch=false;await getLive(false);if(!LIVE||!LIVE.ded)return;
@@ -168,7 +171,7 @@ function renderSet(){
 async function countPending(){if(!isAdmin)return;try{const s=await getDocs(query(collection(db,"dedications"),where("status","==","pending")));PENDING=s.docs.filter(d=>dEnd(d.data())>=dkey(new Date())).length}catch(e){}if(document.querySelector("#v-set.on"))renderSet()}
 // עדכון למבקש בוואטסאפ (חינם: נפתח וואטסאפ עם הודעה מוכנה, גולן לוחץ "שלח")
 function waNum(p){let d=String(p||"").replace(/[^0-9+]/g,"");if(d.startsWith("+"))return d.slice(1);d=d.replace(/\D/g,"");if(d.startsWith("00"))return d.slice(2);if(d.startsWith("0"))return "972"+d.slice(1);return d}
-function waLink(r){const t=`שלום! 🙏\nההקדשה "${r.type} ${r.name}" אושרה ועלתה באפליקציה "דיבור של אמת" – ${dRange(r)}.\nתודה שאתם מרבים דיבור של אמת בעולם.\nhttps://golan-code.github.io/dibur-shel-emet/`;return `https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(t)}`}
+function waLink(r){const t=`שלום! 🙏\nההקדשה "${r.type}${sep(r)}${r.name}" אושרה ועלתה באפליקציה "דיבור של אמת" – ${dRange(r)}.\nתודה שאתם מרבים דיבור של אמת בעולם.\nhttps://golan-code.github.io/dibur-shel-emet/`;return `https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(t)}`}
 const waSent=()=>{try{return JSON.parse(localStorage.getItem("dibur-wa"))||[]}catch(e){return[]}};
 async function renderAdmin(){
   if(!isAdmin){go("login");return}
@@ -190,7 +193,7 @@ async function renderAdmin(){
     if(!LIVE||LIVE.ded===undefined){await getLive(true);if(!LIVE)await rebuildLive()}
     const full=r=>leftR(r.date,r.days||1)<=0;
     const load7=Array.from({length:7},(_,i)=>{const k=dkey(day(i)),c=CAL[k]||0;return `<div class="${c>=CAP?"full":c>=CAP-2?"near":""}">${i===0?"היום":i===1?"מחר":dshort(day(i)).split(" ")[0]+"/"+(day(i).getMonth()+1)}<b>${c}/${CAP}</b></div>`}).join("");
-    const card=(r,p)=>`<div class="req" data-id="${esc(r.id)}"><div class="nmrow"><b>${esc(r.type)} <span class="nm">${esc(r.name)}</span></b>${p?`<button class="edit" data-edit="${esc(r.id)}" aria-label="תיקון שם">✎ תיקון</button>`:""}</div>
+    const card=(r,p)=>`<div class="req" data-id="${esc(r.id)}"><div class="nmrow"><b>${esc(r.type)}${sep(r)}<span class="nm">${esc(r.name)}</span></b>${p?`<button class="edit" data-edit="${esc(r.id)}" aria-label="תיקון שם">✎ תיקון</button>`:""}</div>
       ${p&&full(r)?`<span class="tag warn">📅 ${(r.days||1)>1?"יש יום מלא בשבוע הזה":"היום הזה מלא"} (${CAP}/${CAP})</span><button class="chip sm2" data-move="${esc(r.id)}" data-to="${nextFree(r.date,r.days||1)}">העבר ל${dname(dparse(nextFree(r.date,r.days||1)))}</button>`:""}${p&&dup(r)?`<span class="tag warn">כפילות? יש כבר הקדשה זהה</span>`:""}${p&&/[A-Za-z]/.test(r.name)?`<span class="tag">אנגלית</span>`:""}
       <div class="sub">${esc(dRange(r))}${r.from?" · מאת "+esc(r.from):""}${r.phone?` · <span dir="ltr" style="white-space:nowrap">${esc(r.phone)}</span>`:""}</div>
       <div class="acts2">${p?`<button class="btn main sm" data-ok="${esc(r.id)}">אישור</button><button class="chip" data-del="${esc(r.id)}">דחייה</button>`:`<span class="tag">${r.date<=today?"באוויר עכשיו":"מתוכנן"}</span>${r.phone?(waSent().includes(r.id)?`<span class="tag">📲 עודכן ✓</span>`:`<a class="btn wa sm" data-wa="${esc(r.id)}" href="${esc(waLink(r))}" target="_blank" rel="noopener">📲 עדכון בוואטסאפ</a>`):""}<button class="chip sm2" data-del="${esc(r.id)}">מחיקה</button>`}</div></div>`;
@@ -223,7 +226,7 @@ const toggleFav=t=>{const i=st.fav.indexOf(t);i<0?st.fav.push(t):st.fav.splice(i
 $("nextBtn").onclick=()=>{let n;do{n=Math.floor(Math.random()*Q.length)}while(n===cur&&Q.length>1);show(n,true)};
 $("favBtn").onclick=()=>{toggleFav(Q[cur].t);show(cur)};
 $("bigFav").onclick=()=>$("bigFav").classList.toggle("fav",toggleFav(Q[+$("big").dataset.k].t));
-$("shareBtn").onclick=async()=>{const x=Q[cur];const txt=`״${nk(x.t)}״\n(${x.s})${todays.length?`\n\nמוקדש ${dedFor(cur).map(r=>r.type+" "+r.name).join(", ")}`:""}\n\nמתוך דיבור של אמת\n${location.origin+location.pathname}`;
+$("shareBtn").onclick=async()=>{const x=Q[cur];const txt=`״${nk(x.t)}״\n(${x.s})${todays.length?`\n\nמוקדש ${dedFor(cur).map(r=>r.type+sep(r)+r.name).join(", ")}`:""}\n\nמתוך דיבור של אמת\n${location.origin+location.pathname}`;
   if(navigator.share){try{await navigator.share({text:txt});return}catch(e){if(e.name==="AbortError")return}}
   navigator.clipboard?.writeText(txt).then(()=>toast("הועתק – אפשר להדביק בוואטסאפ"),()=>toast("לא ניתן להעתיק"))};
 $("tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)go(b.dataset.v)};
