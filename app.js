@@ -183,8 +183,8 @@ async function renderAdmin(){
   $("adminWho").textContent="מחובר כ-"+auth.currentUser.email+" · רק אתה רואה את המסך הזה";
   $("admin").innerHTML=`<div class="load">טוען…</div>`;
   try{
-    const pk=await getDoc(doc(db,"config","pack"));PACK=pk.exists()?(pk.data().list||[]):[];const have=new Set(PACK.map(x=>x.n));MISSING=BUNDLE.filter(x=>!have.has(x.n));
-    $("sayCount").textContent=`${PACK.length} דיבורים בשרת`+(MISSING.length?` · ${MISSING.length} חדשים מחכים`:" · הכל מעודכן");
+    const pk=await getDoc(doc(db,"config","pack"));PACK=pk.exists()?(pk.data().list||[]):[];const pm=new Map(PACK.map(x=>[x.n,x]));MISSING=BUNDLE.filter(x=>{const o=pm.get(x.n);return !o||o.t!==x.t||o.s!==x.s||o.topic!==x.topic});
+    $("sayCount").textContent=`${PACK.length} דיבורים בשרת`+(MISSING.length?` · ${MISSING.length} חדשים/מעודכנים מחכים`:" · הכל מעודכן");
     $("seedBtn").textContent=MISSING.length?`עדכון (${MISSING.length})`:"מעודכן ✓";$("seedBtn").disabled=!MISSING.length;
     const snap=await getDocs(query(collection(db,"dedications"),where("date",">=",dkey(day(-7)))));
     const rows=[];for(const d of snap.docs){const r={id:d.id,...d.data()};if(r.status!=="approved"||dEnd(r)>=dkey(new Date())){try{const c=await getDoc(doc(db,"dedicationContacts",d.id));if(c.exists())r.phone=c.data().phone}catch(e){}}rows.push(r)}
@@ -318,8 +318,8 @@ $("gLogin").onclick=async()=>{if(!auth){toast("אין חיבור לשרת");retu
 $("loginBack").onclick=()=>go("set");
 $("logout").onclick=async()=>{await signOut(auth);go("set")};
 $("seedBtn").onclick=async()=>{$("seedBtn").disabled=true;try{const b=writeBatch(db);const up=MISSING.slice(0,400);up.forEach(x=>b.set(doc(db,"sayings","s"+String(x.n).padStart(4,"0")),x));
-    const list=[...PACK,...up].sort((a,c)=>a.n-c.n),v=Date.now();b.set(doc(db,"config","pack"),{v,list});await b.commit();
-    LIVE=LIVE||{ded:{}};LIVE.v=v;await updateDoc(doc(db,"config","live"),{v}).catch(()=>rebuildLive());toast(`${up.length} דיבורים חדשים הועלו לשרת`);renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}finally{}};
+    const bn=new Set(BUNDLE.map(x=>x.n)),list=[...PACK.filter(x=>!bn.has(x.n)),...BUNDLE].sort((a,c)=>a.n-c.n),v=Date.now();b.set(doc(db,"config","pack"),{v,list});await b.commit();
+    LIVE=LIVE||{ded:{}};LIVE.v=v;await updateDoc(doc(db,"config","live"),{v}).catch(()=>rebuildLive());toast(`${up.length} דיבורים עודכנו בשרת`);renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}finally{}};
 $("bigClose").onclick=()=>$("big").classList.remove("on");
 $("big").onclick=e=>{if(e.target.id==="big")$("big").classList.remove("on")};
 const openNote=()=>{const n=$("note");n.classList.remove("on");n.held=false;clearTimeout(pop.t);const k=+n.dataset.k;show(k);showBig(k)};
