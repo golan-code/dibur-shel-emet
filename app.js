@@ -56,6 +56,32 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nk=x=>x.replace(/־/g," ").replace(/[֑-ׇ]/g,"").replace(/ {2,}/g," ");
 const len=x=>nk(x).length;
+const CAP=10;let CAL={};
+// חיסכון בקריאות: רשומה אחת (config/live) עם ההקדשות המאושרות לימים הקרובים וגרסת הדיבורים
+let LIVE=null;
+function setCal(){CAL={};if(LIVE&&LIVE.ded)for(const k in LIVE.ded)CAL[k]=LIVE.ded[k].length}
+async function getLive(force){
+  let c=null;try{c=JSON.parse(localStorage.getItem("dibur-live"))}catch(e){}
+  if(!force&&c&&c.day===dkey(new Date())&&Date.now()-c.at<2*3600e3){LIVE=c.d;setCal();return LIVE}
+  if(!db){LIVE=c&&c.d;setCal();return LIVE}
+  try{const d=await getDoc(doc(db,"config","live"));LIVE=d.exists()?d.data():null;if(LIVE)try{localStorage.setItem("dibur-live",JSON.stringify({day:dkey(new Date()),at:Date.now(),d:LIVE}))}catch(e){}}
+  catch(e){LIVE=c&&c.d}
+  setCal();return LIVE}
+async function loadCal(){await getLive(true)}
+// מנהל: בונה מחדש את config/live מההקדשות המאושרות
+async function rebuildLive(){
+  if(!isAdmin)return;
+  const from=dkey(day(-7)),t0=dkey(day(-1)),t1=dkey(day(60));
+  const s=await getDocs(query(collection(db,"dedications"),where("date",">=",from)));
+  const ded={};
+  s.docs.map(d=>d.data()).filter(r=>r.status==="approved").forEach(r=>{for(let i=0;i<(r.days||1);i++){const k=dkey(addD(dparse(r.date),i));if(k<t0||k>t1)continue;(ded[k]=ded[k]||[]).push({type:r.type,name:r.name,days:r.days||1})}});
+  let v=LIVE&&LIVE.v||0;try{const o=await getDoc(doc(db,"config","live"));if(o.exists())v=o.data().v||v}catch(e){}
+  const b=writeBatch(db);b.set(doc(db,"config","live"),{v,ded,at:serverTimestamp()});await b.commit();
+  LIVE={v,ded};setCal();try{localStorage.setItem("dibur-live",JSON.stringify({day:dkey(new Date()),at:Date.now(),d:LIVE}))}catch(e){}
+}
+const left=k=>CAP-(CAL[k]||0);
+const leftR=(start,n)=>{let m=CAP;for(let i=0;i<n;i++)m=Math.min(m,left(dkey(addD(dparse(start),i))));return m};
+const nextFree=(start,n)=>{for(let i=0;i<60;i++){const k=dkey(addD(dparse(start),i));if(leftR(k,n)>0)return k}return null};
 const TYPES=["לעילוי נשמת","לרפואת","להצלחת","לזיווג הגון של"];
 const day=o=>{const d=new Date();d.setDate(d.getDate()+o);return d};
 const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -71,7 +97,7 @@ const norm=x=>String(x||"").replace(/[׳״"'.()-]/g,"").replace(/\s+/g," ").trim
 let st={fav:[],big:true,freq:2,from:8,to:22,on:true,shabbat:true,dt:0,dd:0,bg:"mix",mine:[]};
 try{const s=JSON.parse(localStorage.getItem("dibur")||"null");if(s)st=Object.assign(st,s)}catch(e){}
 const save=()=>{try{localStorage.setItem("dibur",JSON.stringify(st))}catch(e){}};
-let IMGS=[],Q=[],topic="הכל",cur=0,uid=0,todays=[],isAdmin=false,favMode=false,PENDING=0,MISSING=[];
+let PACK=[],IMGS=[],Q=[],topic="הכל",cur=0,uid=0,todays=[],isAdmin=false,favMode=false,PENDING=0,MISSING=[];
 
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2000)}
 function dedHTML(list){if(!list||!list.length)return"";return list.map(r=>`<div class="ded"><svg viewBox="0 0 14 18"><path d="M7 1c1 1.6 2.4 2.6 2.4 4.3A2.4 2.4 0 014.6 5.3C4.6 3.6 6 2.6 7 1z" fill="#f39a3a"/><rect x="4.5" y="8" width="5" height="9" rx="1" fill="#e8c48a"/></svg>הדיבור מוקדש ${esc(r.type)} ${esc(r.name)}</div>`).join("<br>")}
@@ -93,7 +119,7 @@ function show(i,anim){
 function go(v){
   document.querySelectorAll(".views .view").forEach(x=>x.classList.toggle("on",x.id==="v-"+(v==="fav"?"lib":v)));
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.v===v||(["admin","login"].includes(v)&&x.dataset.v==="set")));
-  if(v==="fav")renderLib(true);if(v==="lib")renderLib(false);if(v==="set")renderSet();if(v==="ded"){renderDed();refreshMine()}if(v==="admin")renderAdmin();
+  if(v==="fav")renderLib(true);if(v==="lib")renderLib(false);if(v==="set")renderSet();if(v==="ded"){renderDed();loadCal().then(renderDed);refreshMine()}if(v==="admin")renderAdmin();
 }
 function mini(list,empty){return list.length?list.map(x=>{const k=Q.indexOf(x);return `<div class="mini" data-k="${k}"><div class="dot">${mandala(k,"m"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"").replace(/<rect width="360" height="300"\/>/g,"")}</div><div><p>${esc(len(x.t)>95?x.t.slice(0,110)+"…":x.t)}</p><div class="sub">#${x.n||k+1} · ${esc(x.s)}</div></div></div>`}).join(""):`<div class="empty">${empty}</div>`}
 function renderLib(fav){
@@ -108,15 +134,18 @@ function renderDed(){
   $("dedType").innerHTML=TYPES.map((t,i)=>`<button type="button" class="chip${st.dt===i?" on":""}" data-dt="${i}">${t}</button>`).join("");
   $("dDays").innerHTML=[["יום אחד",0],["שבוע",1]].map(([l,v])=>`<button type="button" class="chip${st.dd===v?" on":""}" data-dd="${v}">${l}</button>`).join("");
   $("dDateLbl").textContent=st.dd?"מאיזה יום? (7 ימים)":"באיזה יום?";
-  if(!$("dDate").options.length)$("dDate").innerHTML=Array.from({length:30},(_,i)=>`<option value="${dkey(day(i))}">${i===0?"היום – ":i===1?"מחר – ":""}${dname(day(i))}</option>`).join("");
+  const n=st.dd?7:1,cur=$("dDate").value;
+  $("dDate").innerHTML=Array.from({length:30},(_,i)=>{const k=dkey(day(i)),l=leftR(k,n);return `<option value="${k}"${l<=0?" disabled":""}>${i===0?"היום – ":i===1?"מחר – ":""}${dname(day(i))}${l<=0?" · מלא":l<=3?` · נשארו ${l}`:""}</option>`}).join("");
+  let pick=cur&&leftR(cur,n)>0?cur:nextFree(cur&&cur>dkey(day(0))?cur:dkey(day(0)),n);if(pick)$("dDate").value=pick;
+  $("dCap").innerHTML=cur&&pick!==cur&&leftR(cur,n)<=0?`<b>${dname(dparse(cur))} מלא${n>1?" (באחד מימי השבוע)":""}.</b> בחרנו לכם את היום הפנוי הבא: ${dname(dparse(pick))}`:`בכל יום עד ${CAP} הקדשות. ימים מלאים מסומנים "מלא".`;
   $("dPrev").innerHTML=dedHTML([{type:TYPES[st.dt],name:$("dName").value.trim()||"פלוני בן פלונית"}]);
   const today=dkey(new Date());
   const tag=r=>r.status==="approved"?(dEnd(r)<today?`<span class="tag gone">הסתיים</span>`:`<span class="tag">אושר ✓</span>`):dEnd(r)<today?`<span class="tag gone">לא פורסם</span>`:`<span class="tag wait">ממתין לאישור</span>`;
   $("myDed").innerHTML=st.mine.length?st.mine.slice().reverse().map(r=>`<div class="req"><b>${esc(r.type)} ${esc(r.name)}</b>${tag(r)}<div class="sub">${esc(dRange(r))}</div></div>`).join(""):`<div class="sub" style="padding:6px 0">עדיין לא שלחתם הקדשה</div>`;
 }
 async function refreshMine(){
-  if(!db||!st.mine.length)return;let ch=false;
-  for(const r of st.mine){if(r.status==="approved"||!r.id)continue;try{const d=await getDoc(doc(db,"dedications",r.id));if(d.exists()&&d.data().status==="approved"){r.status="approved";ch=true}}catch(e){}}
+  if(!st.mine.length)return;let ch=false;await getLive(false);if(!LIVE||!LIVE.ded)return;
+  for(const r of st.mine){if(r.status==="approved")continue;const l=LIVE.ded[r.date]||[];if(l.some(x=>x.type===r.type&&x.name===r.name)){r.status="approved";ch=true}}
   if(ch){save();if(document.querySelector("#v-ded.on"))renderDed()}
 }
 function hrs(){const r=[];for(let h=st.from;h<=st.to;h+=st.freq)r.push(h);return r}
@@ -136,10 +165,10 @@ async function renderAdmin(){
   $("adminWho").textContent="מחובר כ-"+auth.currentUser.email+" · רק אתה רואה את המסך הזה";
   $("admin").innerHTML=`<div class="load">טוען…</div>`;
   try{
-    const ss=await getDocs(collection(db,"sayings"));const have=new Set(ss.docs.map(d=>d.data().n));MISSING=BUNDLE.filter(x=>!have.has(x.n));
-    $("sayCount").textContent=`${ss.size} דיבורים בשרת`+(MISSING.length?` · ${MISSING.length} חדשים מחכים`:" · הכל מעודכן");
+    const pk=await getDoc(doc(db,"config","pack"));PACK=pk.exists()?(pk.data().list||[]):[];const have=new Set(PACK.map(x=>x.n));MISSING=BUNDLE.filter(x=>!have.has(x.n));
+    $("sayCount").textContent=`${PACK.length} דיבורים בשרת`+(MISSING.length?` · ${MISSING.length} חדשים מחכים`:" · הכל מעודכן");
     $("seedBtn").textContent=MISSING.length?`עדכון (${MISSING.length})`:"מעודכן ✓";$("seedBtn").disabled=!MISSING.length;
-    const snap=await getDocs(collection(db,"dedications"));
+    const snap=await getDocs(query(collection(db,"dedications"),where("date",">=",dkey(day(-7)))));
     const rows=[];for(const d of snap.docs){const r={id:d.id,...d.data()};if(r.status!=="approved"){try{const c=await getDoc(doc(db,"dedicationContacts",d.id));if(c.exists())r.phone=c.data().phone}catch(e){}}rows.push(r)}
     const today=dkey(new Date()),live=rows.filter(r=>dEnd(r)>=today),old=rows.length-live.length;
     const byDate=(a,b)=>a.date.localeCompare(b.date);
@@ -147,16 +176,19 @@ async function renderAdmin(){
     const over=(a,b)=>a.date<=dEnd(b)&&b.date<=dEnd(a);
     const dup=r=>live.some(o=>o.id!==r.id&&o.type===r.type&&norm(o.name)===norm(r.name)&&over(o,r));
     const onToday=appr.filter(r=>r.date<=today).length;
-    PENDING=pend.length;
+    PENDING=pend.length;CAL={};appr.forEach(r=>{for(let i=0;i<(r.days||1);i++){const k=dkey(addD(dparse(r.date),i));CAL[k]=(CAL[k]||0)+1}});
+    if(!LIVE||LIVE.ded===undefined){await getLive(true);if(!LIVE)await rebuildLive()}
+    const full=r=>leftR(r.date,r.days||1)<=0;
+    const load7=Array.from({length:7},(_,i)=>{const k=dkey(day(i)),c=CAL[k]||0;return `<div class="${c>=CAP?"full":c>=CAP-2?"near":""}">${i===0?"היום":i===1?"מחר":dshort(day(i)).split(" ")[0]+"/"+(day(i).getMonth()+1)}<b>${c}/${CAP}</b></div>`}).join("");
     const card=(r,p)=>`<div class="req" data-id="${esc(r.id)}"><div class="nmrow"><b>${esc(r.type)} <span class="nm">${esc(r.name)}</span></b>${p?`<button class="edit" data-edit="${esc(r.id)}" aria-label="תיקון שם">✎ תיקון</button>`:""}</div>
-      ${p&&dup(r)?`<span class="tag warn">כפילות? יש כבר הקדשה זהה</span>`:""}${p&&/[A-Za-z]/.test(r.name)?`<span class="tag">אנגלית</span>`:""}
+      ${p&&full(r)?`<span class="tag warn">📅 ${(r.days||1)>1?"יש יום מלא בשבוע הזה":"היום הזה מלא"} (${CAP}/${CAP})</span><button class="chip sm2" data-move="${esc(r.id)}" data-to="${nextFree(r.date,r.days||1)}">העבר ל${dname(dparse(nextFree(r.date,r.days||1)))}</button>`:""}${p&&dup(r)?`<span class="tag warn">כפילות? יש כבר הקדשה זהה</span>`:""}${p&&/[A-Za-z]/.test(r.name)?`<span class="tag">אנגלית</span>`:""}
       <div class="sub">${esc(dRange(r))}${r.from?" · מאת "+esc(r.from):""}${r.phone?` · <span dir="ltr" style="white-space:nowrap">${esc(r.phone)}</span>`:""}</div>
       <div class="acts2">${p?`<button class="btn main sm" data-ok="${esc(r.id)}">אישור</button><button class="chip" data-del="${esc(r.id)}">דחייה</button>`:`<span class="tag">${r.date<=today?"באוויר עכשיו":"מתוכנן"}</span><button class="chip sm2" data-del="${esc(r.id)}">מחיקה</button>`}</div></div>`;
-    $("admin").innerHTML=`<div class="stats"><div><b>${pend.length}</b><span>ממתינות</span></div><div><b>${onToday}</b><span>באוויר היום</span></div><div><b>${appr.length-onToday}</b><span>מתוכננות</span></div></div>`+
+    $("admin").innerHTML=`<div class="stats"><div><b>${pend.length}</b><span>ממתינות</span></div><div><b>${onToday}</b><span>באוויר היום</span></div><div><b>${appr.length-onToday}</b><span>מתוכננות</span></div></div><span class="lbl">עומס בשבוע הקרוב (מאושרות)</span><div class="load7">${load7}</div>`+
       (pend.length?`<button class="btn main" id="okAll" style="width:100%;margin:4px 0 10px">אישור הכל (${pend.length})</button><div class="box"><span class="lbl">ממתינות לאישור</span>${pend.map(r=>card(r,1)).join("")}</div>`:`<div class="box empty" style="padding:18px">אין בקשות שממתינות 🙏</div>`)+
       (appr.length?`<div class="box"><span class="lbl">באוויר ומתוכננות</span>${appr.map(r=>card(r,0)).join("")}</div>`:"")+
-      (old?`<div class="sub" style="text-align:center">${old} הקדשות שזמנן עבר הוסתרו מהרשימה</div>`:"");
-    $("okAll")&&($("okAll").onclick=async()=>{try{const b=writeBatch(db);pend.forEach(r=>b.update(doc(db,"dedications",r.id),{status:"approved"}));await b.commit();toast(`${pend.length} הקדשות אושרו`);await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}});
+      (old?`<div class="sub" style="text-align:center">${old} הקדשות מהשבוע האחרון שזמנן עבר הוסתרו</div>`:"");
+    $("okAll")&&($("okAll").onclick=async()=>{try{const b=writeBatch(db);const go2=pend.filter(r=>!full(r));go2.forEach(r=>b.update(doc(db,"dedications",r.id),{status:"approved"}));await b.commit();await rebuildLive();toast(`${go2.length} הקדשות אושרו`+(pend.length>go2.length?` · ${pend.length-go2.length} על ימים מלאים נשארו`:""));await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}});
   }catch(e){$("admin").innerHTML=`<div class="sub">שגיאה בטעינה: ${esc(e.code||e.message)}</div>`}
 }
 function showBig(k){const x=Q[k];$("bigArt").innerHTML=art(k,"b"+(uid++));$("bigQ").textContent="״"+x.t+"״";$("bigQ").className=qClass(x.t);$("bigSrc").textContent="("+x.s+")";$("bigDed").innerHTML=dedHTML(dedFor(k));$("bigFav").classList.toggle("fav",st.fav.includes(x.t));$("big").dataset.k=k;$("big").classList.add("on")}
@@ -197,17 +229,21 @@ document.addEventListener("click",async e=>{
   const ed=e.target.closest("[data-edit]");if(ed){const box=ed.closest(".req"),sp=box.querySelector(".nm");if(box.querySelector(".nmEdit"))return;
     sp.outerHTML=`<span class="nmEdit"><input type="text" value="${esc(sp.textContent)}" maxlength="60"><button class="btn main sm" data-save="${esc(ed.dataset.edit)}">שמירה</button></span>`;ed.remove();box.querySelector("input").focus();return}
   const sv=e.target.closest("[data-save]");if(sv){const v=fixQ(sv.previousElementSibling.value);if(v.length<2||!NAME_OK.test(v)){toast("שם לא תקין");return}
-    try{await updateDoc(doc(db,"dedications",sv.dataset.save),{name:v});toast("השם תוקן");renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
-  const ok=e.target.closest("[data-ok]");if(ok){try{await updateDoc(doc(db,"dedications",ok.dataset.ok),{status:"approved"});toast("ההקדשה אושרה ועלתה לאוויר");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
-  const del=e.target.closest("[data-del]");if(del){try{const b=writeBatch(db);b.delete(doc(db,"dedications",del.dataset.del));b.delete(doc(db,"dedicationContacts",del.dataset.del));await b.commit();toast("נמחק");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}}
+    try{await updateDoc(doc(db,"dedications",sv.dataset.save),{name:v});await rebuildLive();toast("השם תוקן");renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
+  const mv=e.target.closest("[data-move]");if(mv){try{await updateDoc(doc(db,"dedications",mv.dataset.move),{date:mv.dataset.to});await rebuildLive();toast("ההקדשה הועברה");renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
+  const ok=e.target.closest("[data-ok]");if(ok){const rr=(await getDoc(doc(db,"dedications",ok.dataset.ok))).data();if(rr&&leftR(rr.date,rr.days||1)<=0){toast("היום מלא – העבירו קודם ליום פנוי");return}try{await updateDoc(doc(db,"dedications",ok.dataset.ok),{status:"approved"});await rebuildLive();toast("ההקדשה אושרה ועלתה לאוויר");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}return}
+  const del=e.target.closest("[data-del]");if(del){try{const b=writeBatch(db);b.delete(doc(db,"dedications",del.dataset.del));b.delete(doc(db,"dedicationContacts",del.dataset.del));await b.commit();await rebuildLive();toast("נמחק");await loadToday();renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}}
 });
 $("dName").oninput=renderDed;
+$("dDate").onchange=renderDed;
 $("dedForm").onsubmit=async e=>{e.preventDefault();const name=fixQ($("dName").value);const fr=fixQ($("dFrom").value);if(name.length<2){toast("כתבו שם");return}if(!NAME_OK.test(name)||(fr&&!NAME_OK.test(fr))){toast("אפשר רק אותיות (עברית או אנגלית), בלי מספרים, סוגריים וקישורים");return}
+  const td=dkey(new Date());st.sent=(st.sent||[]).filter(x=>x===td);if(st.sent.length>=3){toast("אפשר לשלוח עד 3 בקשות ביום מכל מכשיר");return}
+  await loadCal();if(leftR($("dDate").value,st.dd?7:1)<=0){toast("היום הזה התמלא הרגע – בחרנו את הבא הפנוי");renderDed();return}
   const btn=e.submitter||$("dedForm").querySelector("button[type=submit]");btn.disabled=true;
   try{const b=writeBatch(db),ref=doc(collection(db,"dedications"));
     const r={type:TYPES[st.dt],name:name.slice(0,60),date:$("dDate").value,days:st.dd?7:1,from:fr.slice(0,60),status:"pending",createdAt:serverTimestamp()};
     b.set(ref,r);const ph=$("dPhone").value.trim().slice(0,20);if(ph)b.set(doc(db,"dedicationContacts",ref.id),{phone:ph});
-    await b.commit();st.mine.push({id:ref.id,type:r.type,name:r.name,date:r.date,days:r.days});if(st.mine.length>20)st.mine=st.mine.slice(-20);save();
+    await b.commit();st.mine.push({id:ref.id,type:r.type,name:r.name,date:r.date,days:r.days});if(st.mine.length>20)st.mine=st.mine.slice(-20);st.sent.push(td);save();
     $("dName").value="";$("dFrom").value="";$("dPhone").value="";renderDed();toast("הבקשה נשלחה לאישור – תודה!");
   }catch(er){toast("השליחה נכשלה, נסו שוב");console.error(er)}finally{btn.disabled=false}};
 $("search").oninput=()=>renderLib(false);
@@ -220,7 +256,9 @@ $("adminBtn").onclick=()=>isAdmin?go("admin"):go("login");
 $("gLogin").onclick=async()=>{if(!auth){toast("אין חיבור לשרת");return}const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(er){if(er.code==="auth/popup-blocked"||er.code==="auth/operation-not-supported-in-this-environment")await signInWithRedirect(auth,p);else if(er.code!=="auth/popup-closed-by-user")toast("הכניסה נכשלה")}};
 $("loginBack").onclick=()=>go("set");
 $("logout").onclick=async()=>{await signOut(auth);go("set")};
-$("seedBtn").onclick=async()=>{$("seedBtn").disabled=true;try{const b=writeBatch(db);const up=MISSING.slice(0,450);up.forEach(x=>b.set(doc(db,"sayings","s"+String(x.n).padStart(4,"0")),x));await b.commit();toast(`${up.length} דיבורים חדשים הועלו לשרת`);renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}finally{}};
+$("seedBtn").onclick=async()=>{$("seedBtn").disabled=true;try{const b=writeBatch(db);const up=MISSING.slice(0,400);up.forEach(x=>b.set(doc(db,"sayings","s"+String(x.n).padStart(4,"0")),x));
+    const list=[...PACK,...up].sort((a,c)=>a.n-c.n),v=Date.now();b.set(doc(db,"config","pack"),{v,list});await b.commit();
+    LIVE=LIVE||{ded:{}};LIVE.v=v;await updateDoc(doc(db,"config","live"),{v}).catch(()=>rebuildLive());toast(`${up.length} דיבורים חדשים הועלו לשרת`);renderAdmin()}catch(er){toast("שגיאה: "+(er.code||""))}finally{}};
 $("bigClose").onclick=()=>$("big").classList.remove("on");
 $("big").onclick=e=>{if(e.target.id==="big")$("big").classList.remove("on")};
 const openNote=()=>{const n=$("note");n.classList.remove("on");n.held=false;clearTimeout(pop.t);const k=+n.dataset.k;show(k);showBig(k)};
@@ -235,18 +273,20 @@ if(auth)onAuthStateChanged(auth,u=>{
 if(auth)getRedirectResult(auth).catch(()=>{});
 
 async function loadToday(){
-  if(!db){if(Q.length)show(cur);return}
-  try{const t=dkey(new Date()),keys=Array.from({length:7},(_,i)=>dkey(day(-i)));
+  await getLive(false);
+  if(LIVE&&LIVE.ded)todays=(LIVE.ded[dkey(new Date())]||[]).slice().sort((a,b)=>(a.days||1)-(b.days||1));
+  else if(db){try{const t=dkey(new Date()),keys=Array.from({length:7},(_,i)=>dkey(day(-i)));// גיבוי עד שהרשומה config/live תיווצר
     const s=await getDocs(query(collection(db,"dedications"),where("status","==","approved"),where("date","in",keys)));
-    todays=s.docs.map(d=>d.data()).filter(r=>dEnd(r)>=t).sort((a,b)=>(a.days||1)-(b.days||1))}catch(e){todays=[]}
+    todays=s.docs.map(d=>d.data()).filter(r=>dEnd(r)>=t).sort((a,b)=>(a.days||1)-(b.days||1))}catch(e){todays=[]}}
+  if(LIVE&&LIVE.v&&LIVE.v!==st.packV&&db){try{const p=await getDoc(doc(db,"config","pack"));if(p.exists()&&p.data().list&&p.data().list.length){const L=p.data().list.slice().sort((a,b)=>a.n-b.n);try{localStorage.setItem("dibur-pack",JSON.stringify(L))}catch(e){}st.packV=LIVE.v;save();Q=L;cur=Math.min(cur,Q.length-1)}}catch(e){}}
   if(Q.length)show(cur);
 }
 let BUNDLE=[];
 (async()=>{
   try{BUNDLE=await (await fetch("sayings.json")).json()}catch(e){BUNDLE=[]}
   try{IMGS=await (await fetch("images.json")).json()}catch(e){IMGS=[]}
-  Q=BUNDLE.slice();cur=Math.floor(Math.random()*Math.max(1,Q.length));show(cur);
-  try{const ss=await getDocs(collection(db,"sayings"));if(ss.size){Q=ss.docs.map(d=>d.data()).sort((a,b)=>a.n-b.n);cur=Math.min(cur,Q.length-1);show(cur)}}catch(e){}
+  let pk=null;try{pk=JSON.parse(localStorage.getItem("dibur-pack"))}catch(e){}
+  Q=pk&&pk.length>=BUNDLE.length?pk:BUNDLE.slice();cur=Math.floor(Math.random()*Math.max(1,Q.length));show(cur);
   loadToday();
   if(st.on)setTimeout(pop,3000);
 })();

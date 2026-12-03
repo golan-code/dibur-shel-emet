@@ -116,6 +116,7 @@ textarea{min-height:70px;resize:vertical}
 .stats b{display:block;font:900 24px/1.1 "Frank Ruhl Libre",serif;color:#a3261d}.stats span{font-size:12px;color:#8a6a4a}
 .badge{background:#c8352b;color:#fff;border-radius:10px;padding:1px 8px;font-size:13px;margin-inline-start:6px}
 .privacy{font-size:12px;color:#1f6f6a;margin-top:5px;display:flex;gap:5px;align-items:flex-start}
+.capnote{font-size:12.5px;color:#7a5a3a;margin-top:5px}.capnote b{color:#a3261d}.load7{display:flex;gap:4px;margin:2px 0 10px}.load7 div{flex:1;text-align:center;background:#fff;border-radius:10px;padding:5px 0;font-size:11px;box-shadow:0 0 0 1px #ecd2a8;line-height:1.25}.load7 b{display:block;font-size:14px}.load7 .full{background:#fde3dd;box-shadow:0 0 0 1px #e9a091;color:#a3261d}.load7 .near{background:#fff1d6}
 </style>
 </head>
 <body>
@@ -171,7 +172,7 @@ textarea{min-height:70px;resize:vertical}
         <div class="chips" id="dedType"></div>
         <div class="fld"><label class="lbl" for="dName">שם</label><input type="text" id="dName" placeholder="פלוני בן פלונית" maxlength="60" required><div class="sub" style="margin-top:4px">עברית או אנגלית, בלי מספרים</div></div>
         <div class="fld"><span class="lbl">לכמה זמן?</span><div class="chips" id="dDays"></div></div>
-        <div class="fld"><label class="lbl" for="dDate" id="dDateLbl">באיזה יום?</label><select id="dDate" style="width:100%"></select></div>
+        <div class="fld"><label class="lbl" for="dDate" id="dDateLbl">באיזה יום?</label><select id="dDate" style="width:100%"></select><div class="capnote" id="dCap"></div></div>
         <div class="fld"><label class="lbl" for="dFrom">שם המקדיש (לא חובה)</label><input type="text" id="dFrom" placeholder="המשפחה"></div>
         <div class="fld"><label class="lbl" for="dPhone">טלפון לעדכון (לא חובה)</label><input type="tel" id="dPhone" placeholder="050-0000000" dir="ltr" style="text-align:right"><div class="privacy">🔒 משמש רק כדי לעדכן אתכם. לא יפורסם ולא יועבר לאף אחד.</div></div>
         <div class="fld"><span class="lbl">כך זה ייראה:</span><div class="prev" id="dPrev"></div></div>
