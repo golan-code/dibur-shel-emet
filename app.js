@@ -164,6 +164,7 @@ async function refreshMine(){
 function hrs(){const r=[];for(let h=st.from;h<=st.to;h+=st.freq)r.push(h);return r}
 function renderSet(){
   $("size").innerHTML=[[0,"רגיל"],[1,"גדול"]].map(([v,l])=>`<button class="chip${+st.big===v?" on":""}" data-z="${v}">${l}</button>`).join("");
+  $("bgBox").style.display=IMGS.length?"":"none";$("credNote").style.display=IMGS.length?"":"none";
   $("bgSel").innerHTML=[["mix","מתחלף"],["photo","תמונות"],["mandala","מנדלות"]].map(([v,l])=>`<button class="chip${st.bg===v?" on":""}" data-bg="${v}">${l}</button>`).join("");
   $("credits").innerHTML=IMGS.map(im=>`<div class="sub" style="padding:3px 0">${esc(im.he)} – ${esc(im.a)} · ${esc(im.lic)} · <a href="${esc(im.src)}" target="_blank" rel="noopener">מקור</a></div>`).join("")+(MANDS.length?`<div class="sub" style="padding:3px 0">המנדלות המצוירות נוצרו בעזרת בינה מלאכותית (Gemini)</div>`:"");
   $("freq").innerHTML=[[1,"כל שעה"],[2,"כל שעתיים"],[3,"כל 3 שעות"],[4,"כל 4 שעות"],[24,"פעם ביום"]].map(([v,l])=>`<button class="chip${st.freq===v?" on":""}" data-f="${v}">${l}</button>`).join("");

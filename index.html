@@ -218,7 +218,7 @@ img.ms{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
       <h2>הגדרות פופ-אפים</h2>
       <div class="box"><div class="row"><div><div class="lbl">חיזוקים קופצים</div><div class="sub">התראה עם דיבור לאורך היום</div></div><label class="sw"><input type="checkbox" id="on" checked aria-label="הפעלת התראות"><span></span></label></div></div>
       <div class="box"><div class="lbl">גודל הפופ-אפ</div><div class="sub">רגיל – פס קטן למעלה · גדול – כרטיס עם מנדלה על כל המסך</div><div class="chips" id="size"></div></div>
-      <div class="box"><div class="lbl">רקע החיזוק</div><div class="sub">תמונות של ארץ ישראל וקברי צדיקים, מנדלות, או מתחלף ביניהם</div><div class="chips" id="bgSel"></div></div>
+      <div class="box" id="bgBox"><div class="lbl">רקע החיזוק</div><div class="sub">תמונות של ארץ ישראל וקברי צדיקים, מנדלות, או מתחלף ביניהם</div><div class="chips" id="bgSel"></div></div>
       <div class="box"><div class="lbl">כל כמה זמן?</div><div class="chips" id="freq"></div></div>
       <div class="box">
         <div class="row"><span class="lbl">משעה</span><select id="from"></select></div>
@@ -228,7 +228,7 @@ img.ms{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
       </div>
       <div class="box"><div class="row"><div><div class="lbl">לא בשבת ובחג</div><div class="sub">משקט את ההתראות מכניסת שבת עד צאתה</div></div><label class="sw"><input type="checkbox" id="shabbat" checked aria-label="שקט בשבת"><span></span></label></div></div>
       <button class="btn main" id="demoBtn" style="width:100%">נסו פופ-אפ עכשיו</button>
-      <details class="box" style="margin-top:14px"><summary class="lbl" style="cursor:pointer">קרדיטים לתמונות</summary><div class="sub" style="margin:6px 0">התמונות מוויקישיתוף, ברישיונות חופשיים.</div><div id="credits"></div></details>
+      <details class="box" id="credBox" style="margin-top:14px"><summary class="lbl" style="cursor:pointer">קרדיטים</summary><div class="sub" id="credNote" style="margin:6px 0">התמונות מוויקישיתוף, ברישיונות חופשיים.</div><div id="credits"></div></details>
       <button class="btn ghost" id="adminBtn" style="width:100%;margin-top:22px">כניסת מנהל</button>
       <div class="sub" style="text-align:center;margin-top:16px"><a href="privacy.html" style="color:#a3261d">פרטיות ותנאי שימוש</a> · © גולן גבריאל</div>
     </section>
