@@ -1,0 +1,93 @@
+[
+{
+"f": "mandalas/m01.jpg",
+"s": "mandalas/m01s.jpg",
+"he": "רימונים",
+"t": "שמחה",
+"c": 0
+},
+{
+"f": "mandalas/m02.jpg",
+"s": "mandalas/m02s.jpg",
+"he": "ענבים וגביעים",
+"t": "שמחה",
+"c": 0
+},
+{
+"f": "mandalas/m03.jpg",
+"s": "mandalas/m03s.jpg",
+"he": "עץ זית",
+"t": "אמונה וביטחון",
+"c": 0.3
+},
+{
+"f": "mandalas/m04.jpg",
+"s": "mandalas/m04s.jpg",
+"he": "זריחה",
+"t": "תקווה ותשובה",
+"c": 0
+},
+{
+"f": "mandalas/m05.jpg",
+"s": "mandalas/m05s.jpg",
+"he": "לילה בשדה",
+"t": "התבודדות ותפילה",
+"c": 0.11
+},
+{
+"f": "mandalas/m06.jpg",
+"s": "mandalas/m06s.jpg",
+"he": "מעיין ושושנים",
+"t": "אמת",
+"c": 0
+},
+{
+"f": "mandalas/m07.jpg",
+"s": "mandalas/m07s.jpg",
+"he": "ירושלים – מגדל דוד",
+"t": "אהבת ישראל",
+"c": 0.19
+},
+{
+"f": "mandalas/m08.jpg",
+"s": "mandalas/m08s.jpg",
+"he": "ציון רבי מאיר בעל הנס",
+"t": "",
+"c": 0.165
+},
+{
+"f": "mandalas/m09.jpg",
+"s": "mandalas/m09s.jpg",
+"he": "בית העלמין בצפת (האר״י)",
+"t": "",
+"c": 0.21
+},
+{
+"f": "mandalas/m10.jpg",
+"s": "mandalas/m10s.jpg",
+"he": "ציון רבי עקיבא בטבריה",
+"t": "",
+"c": 0.21
+},
+{
+"f": "mandalas/m11.jpg",
+"s": "mandalas/m11s.jpg",
+"he": "ציון הבבא סאלי בנתיבות",
+"t": "",
+"c": 0.2
+},
+{
+"f": "mandalas/m12.jpg",
+"s": "mandalas/m12s.jpg",
+"he": "ציון הבעל שם טוב במז׳יבוז׳",
+"t": "",
+"c": 0.19
+},
+{
+"f": "mandalas/m13.jpg",
+"s": "mandalas/m13s.jpg",
+"he": "ציון רבי נתן בברסלב",
+"t": "",
+"c": 0.17
+}
+]
