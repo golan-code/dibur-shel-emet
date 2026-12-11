@@ -67,6 +67,7 @@ body{margin:0;background:radial-gradient(circle at 20% 10%,light-dark(#ffcf7a,#3
 .pill{position:absolute;top:5px;left:0;height:54px;width:20%;border-radius:27px;transition:transform .5s cubic-bezier(.34,1.45,.5,1),width .3s;pointer-events:none}
 .pill i{position:absolute;inset:0;border-radius:inherit;background:var(--pill);border:1px solid var(--pillEdge);box-shadow:0 4px 14px rgba(43,36,32,.16),inset 0 1px 1px rgba(255,255,255,.8)}
 .pill.mv i{animation:sq .45s ease}
+.tabs{touch-action:none;-webkit-user-select:none;user-select:none}.pill.drag{transition:width .3s}.pill i{transition:transform .2s}.pill.drag i{transform:scale(1.12)}.tab.hov{color:var(--tabOn)}
 @keyframes sq{35%{transform:scaleX(1.22) scaleY(.9)}}
 .tab{position:relative;flex:1;background:none;border:0;font:500 11px Rubik;color:var(--tabIdle);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:44px;cursor:pointer;transition:color .3s}
 .tab svg{width:23px;height:23px}

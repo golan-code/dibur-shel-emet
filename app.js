@@ -288,7 +288,18 @@ async function shareCard(){
 $("shareBtn").onclick=shareCard;
 $("shareBox").onclick=e=>{if(e.target.id==="shareBox"||e.target.id==="shareClose")$("shareBox").classList.remove("on")};
 $("shareGo").onclick=async()=>{const f=new File([CARD.blob],"dibur-shel-emet.jpg",{type:"image/jpeg"});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:`מתוך "דיבור של אמת"\n${SITE}`})}catch(e){}}else{$("shareDl").click()}};
-$("tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)go(b.dataset.v)};
+$("tabs").onclick=e=>{if($("tabs").dataset.skip)return;const b=e.target.closest(".tab");if(b)go(b.dataset.v)};
+// גרירת טיפת הזכוכית באצבע: הטיפה הולכת עם האצבע, ובשחרור נבחר הכפתור שמתחתיה
+{const T=$("tabs");let dr=null;
+  const tabAt=x=>{let best=null,bd=1e9;T.querySelectorAll(".tab").forEach(b=>{const r=b.getBoundingClientRect(),d=Math.abs(x-(r.left+r.width/2));if(d<bd){bd=d;best=b}});return best};
+  T.addEventListener("pointerdown",e=>{dr={x0:e.clientX,id:e.pointerId,on:false}});
+  T.addEventListener("pointermove",e=>{if(!dr)return;
+    if(!dr.on){if(Math.abs(e.clientX-dr.x0)<8)return;dr.on=true;try{T.setPointerCapture(dr.id)}catch(er){}$("pill").classList.add("drag")}
+    const r=T.getBoundingClientRect(),p=$("pill"),w=p.offsetWidth;const x=Math.max(4,Math.min(r.width-6-w,e.clientX-r.left-w/2));p.style.transform=`translateX(${x}px)`;
+    const t=tabAt(e.clientX);T.querySelectorAll(".tab").forEach(b=>b.classList.toggle("hov",b===t))});
+  const end=e=>{if(!dr)return;const was=dr.on;dr=null;$("pill").classList.remove("drag");T.querySelectorAll(".tab.hov").forEach(b=>b.classList.remove("hov"));if(!was)return;
+    T.dataset.skip="1";setTimeout(()=>{delete T.dataset.skip},60);const t=tabAt(e.clientX);if(t)go(t.dataset.v);else movePill(true)};
+  T.addEventListener("pointerup",end);T.addEventListener("pointercancel",end)}
 document.addEventListener("click",async e=>{
   const m=e.target.closest(".mini");if(m){show(+m.dataset.k,true);go("home");return}
   const c=e.target.closest(".chip");
