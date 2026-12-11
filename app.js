@@ -106,7 +106,7 @@ function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTi
 function dedHTML(list){if(!list||!list.length)return"";return list.map(r=>`<div class="ded"><svg viewBox="0 0 14 18"><path d="M7 1c1 1.6 2.4 2.6 2.4 4.3A2.4 2.4 0 014.6 5.3C4.6 3.6 6 2.6 7 1z" fill="#f39a3a"/><rect x="4.5" y="8" width="5" height="9" rx="1" fill="#e8c48a"/></svg>הדיבור מוקדש ${esc(r.type)}${sep(r)}<bdi>${esc(r.name)}</bdi></div>`).join("<br>")}
 // מנדלות מצוירות: לפי נושא הדיבור, לסירוגין עם מנדלות של ציוני צדיקים
 function mandFor(k){
-  if(!MANDS.length)return null;const x=Q[k]||{},tz=MANDS.filter(m=>!m.t),tp=MANDS.filter(m=>m.t&&x.topic&&x.topic.startsWith(m.t));
+  if(!MANDS.length)return null;const x=Q[k]||{},tz=MANDS.filter(m=>!m.t),tp=MANDS.filter(m=>m.t&&x.topic&&m.t.split("|").some(t=>x.topic.startsWith(t)));
   const i=Math.floor(Math.abs(k)/(st.bg==="mix"?2:1)),L=(i%2&&tz.length)||!tp.length?tz:tp;return L.length?L[Math.floor(i/2)%L.length]:MANDS[k%MANDS.length]}
 function mandImg(k){const m=mandFor(k);if(!m)return"";return `<div class="mnd"><img src="${esc(m.f)}" alt="${esc(m.he)}">${m.c?`<img class="still" src="${esc(m.f)}" alt="" style="--c:${m.c*100}%">`:""}</div>`}
 function mandSmall(k){const m=mandFor(k);return m?`<img class="ms" src="${esc(m.s)}" alt="">`:mandala(k,"m"+(uid++)).replace(/ class="spin"/,"").replace(/ filter="[^"]*"/g,"").replace(/<rect width="360" height="300"\/>/g,"")}
