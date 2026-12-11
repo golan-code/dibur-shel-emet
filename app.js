@@ -97,9 +97,19 @@ const dRange=r=>(r.days||1)>1?`${dshort(dparse(r.date))} – ${dshort(addD(dpars
 const NAME_OK=/^[א-תA-Za-z ׳״.-]+$/;
 const fixQ=x=>x.replace(/"/g,"״").replace(/'/g,"׳").replace(/\s+/g," ").trim();
 const norm=x=>String(x||"").replace(/[׳״"'.()-]/g,"").replace(/\s+/g," ").trim().toLowerCase();
-let st={fav:[],big:true,freq:2,from:8,to:22,on:true,shabbat:true,dt:0,dd:0,bg:"mix",mine:[]};
+let st={fav:[],big:true,freq:2,from:8,to:22,on:true,shabbat:true,dt:0,dd:0,bg:"mix",mine:[],theme:"auto"};
 try{const s=JSON.parse(localStorage.getItem("dibur")||"null");if(s)st=Object.assign(st,s)}catch(e){}
 const save=()=>{try{localStorage.setItem("dibur",JSON.stringify(st))}catch(e){}};
+// צבע הכרטיס לפי שעה ביום: בוקר זהב, צהריים ים, ערב ולילה שקיעה
+function setTod(){const h=new Date().getHours();document.documentElement.dataset.tod=h>=5&&h<12?"gold":h>=12&&h<17?"sea":"sun"}
+// מראה: בהיר / כהה / לפי הטלפון
+const darkQ=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
+function applyTheme(){const r=document.documentElement;if(st.theme==="light"||st.theme==="dark")r.dataset.theme=st.theme;else delete r.dataset.theme;
+  const dk=st.theme==="dark"||(st.theme!=="light"&&darkQ&&darkQ.matches);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dk?"#1a1614":"#fbf3e6"}
+setTod();setInterval(setTod,5*60e3);applyTheme();if(darkQ&&darkQ.addEventListener)darkQ.addEventListener("change",applyTheme);
+// תפריט זכוכית: הטיפה גולשת אל הכפתור שנבחר
+function movePill(anim){const t=document.querySelector(".tab.on"),p=$("pill");if(!t||!p)return;p.style.width=t.offsetWidth+"px";p.style.transform=`translateX(${t.offsetLeft}px)`;if(anim){p.classList.remove("mv");void p.offsetWidth;p.classList.add("mv")}}
+addEventListener("resize",()=>movePill());
 let MANDS=[],PACK=[],IMGS=[],Q=[],topic="הכל",cur=0,uid=0,todays=[],isAdmin=false,favMode=false,PENDING=0,MISSING=[];
 
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2000)}
@@ -132,6 +142,7 @@ function show(i,anim){
 function go(v){
   document.querySelectorAll(".views .view").forEach(x=>x.classList.toggle("on",x.id==="v-"+(v==="fav"?"lib":v)));
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.v===v||(["admin","login"].includes(v)&&x.dataset.v==="set")));
+  movePill(true);
   if(v==="fav")renderLib(true);if(v==="lib")renderLib(false);if(v==="set")renderSet();if(v==="ded"){renderDed();loadCal().then(renderDed);refreshMine()}if(v==="admin")renderAdmin();
 }
 function mini(list,empty){return list.length?list.map(x=>{const k=Q.indexOf(x);return `<div class="mini" data-k="${k}"><div class="dot">${mandSmall(k)}</div><div><p>${esc(len(x.t)>95?x.t.slice(0,110)+"…":x.t)}</p><div class="sub">#${x.n||k+1} · ${esc(x.s)}</div></div></div>`}).join(""):`<div class="empty">${empty}</div>`}
@@ -163,6 +174,7 @@ async function refreshMine(){
 }
 function hrs(){const r=[];for(let h=st.from;h<=st.to;h+=st.freq)r.push(h);return r}
 function renderSet(){
+  $("theme").innerHTML=[["light","בהיר"],["dark","כהה"],["auto","לפי הטלפון"]].map(([v,l])=>`<button class="chip${st.theme===v?" on":""}" data-th="${v}">${l}</button>`).join("");
   $("size").innerHTML=[[0,"רגיל"],[1,"גדול"]].map(([v,l])=>`<button class="chip${+st.big===v?" on":""}" data-z="${v}">${l}</button>`).join("");
   $("bgBox").style.display=IMGS.length?"":"none";$("credNote").style.display=IMGS.length?"":"none";
   $("bgSel").innerHTML=[["mix","מתחלף"],["photo","תמונות"],["mandala","מנדלות"]].map(([v,l])=>`<button class="chip${st.bg===v?" on":""}" data-bg="${v}">${l}</button>`).join("");
@@ -282,6 +294,7 @@ document.addEventListener("click",async e=>{
   const c=e.target.closest(".chip");
   if(c&&c.dataset.t!==undefined){topic=c.dataset.t;renderLib(false);return}
   if(c&&c.dataset.dt!==undefined){st.dt=+c.dataset.dt;save();renderDed();return}
+  if(c&&c.dataset.th!==undefined){st.theme=c.dataset.th;save();applyTheme();renderSet();return}
   if(c&&c.dataset.z!==undefined){st.big=c.dataset.z==="1";save();renderSet();return}
   if(c&&c.dataset.bg!==undefined){st.bg=c.dataset.bg;save();renderSet();show(cur);return}
   if(c&&c.dataset.f!==undefined){st.freq=+c.dataset.f;save();renderSet();return}
@@ -349,6 +362,7 @@ let BUNDLE=[];
   try{IMGS=await (await fetch("images.json")).json()}catch(e){IMGS=[]}
   try{MANDS=await (await fetch("mandalas.json")).json()}catch(e){MANDS=[]}
   let pk=null;try{pk=JSON.parse(localStorage.getItem("dibur-pack"))}catch(e){}
+  {const p=$("pill");p.style.transition="none";movePill();void p.offsetWidth;p.style.transition=""}
   Q=pk&&pk.length>=BUNDLE.length?pk:BUNDLE.slice();cur=Math.floor(Math.random()*Math.max(1,Q.length));show(cur);
   loadToday();
   if(st.on)setTimeout(pop,3000);
