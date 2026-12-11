@@ -89,6 +89,22 @@ select{width:auto;height:44px}
 textarea{min-height:70px;resize:vertical}
 .fld{margin-top:12px}
 .hrs{display:flex;align-items:flex-end;gap:10px;margin-top:8px}.hrs label{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}.hrs select{width:100%;height:48px;text-align:center}.hrs-d{padding-bottom:12px;color:var(--sub)}
+.hbtn{height:48px;width:100%;border-radius:14px;border:1.5px solid var(--chipline);background:var(--chipbg);font:500 18px Rubik;color:var(--ink);cursor:pointer}
+.wsheet{position:absolute;inset:0;z-index:70;pointer-events:none}.wsheet.on{pointer-events:auto}
+.wback{position:absolute;inset:0;background:rgba(30,20,15,.38);opacity:0;transition:opacity .3s}.wsheet.on .wback{opacity:1}
+.wpanel{position:absolute;left:0;right:0;bottom:0;border-radius:30px 30px 0 0;background:var(--note);color:var(--ink);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 -10px 30px rgba(0,0,0,.18);padding:10px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .4s cubic-bezier(.2,.9,.3,1.1)}.wsheet.on .wpanel{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--chipline);margin:0 auto 8px}
+.whead{display:flex;justify-content:space-between;align-items:center}.whead b{font:700 22px "Frank Ruhl Libre",serif}
+.wlabels{display:flex;gap:12px;margin:10px 0 4px}.wlabels span{flex:1;text-align:center;font-size:13px;color:var(--sub)}
+.wheels{position:relative;height:220px;display:flex;gap:12px}
+.band{position:absolute;left:0;right:0;top:90px;height:40px;border-radius:12px;background:var(--soft);pointer-events:none}
+.wcol{position:relative;flex:1;height:220px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;perspective:500px;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wcol::-webkit-scrollbar{display:none}.wcol::before,.wcol::after{content:"";display:block;height:90px}
+.wcol div{height:40px;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;font:400 22px Rubik;color:var(--sub);direction:ltr;cursor:pointer}
+.wcol div.sel{font-weight:600;color:var(--ink)}
+.wsum{text-align:center;margin-top:8px}
+@media (prefers-reduced-motion:reduce){.wpanel,.wback{transition:none}}
+
 .times{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .times b{font:500 13px Rubik;background:var(--soft);color:var(--softink);border-radius:10px;padding:4px 9px;white-space:nowrap}
 .mini{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
@@ -244,7 +260,7 @@ img.ms{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
       <div class="box"><div class="lbl">כל כמה זמן?</div><div class="chips" id="freq"></div></div>
       <div class="box">
         <div class="lbl">באילו שעות?</div>
-        <div class="hrs"><label>משעה<select id="from"></select></label><span class="hrs-d" aria-hidden="true">–</span><label>עד שעה<select id="to"></select></label></div>
+        <div class="hrs"><label>משעה<button type="button" class="hbtn" id="fromBtn"></button></label><span class="hrs-d" aria-hidden="true">–</span><label>עד שעה<button type="button" class="hbtn" id="toBtn"></button></label></div><select id="from" hidden></select><select id="to" hidden></select>
         <div class="sub" style="margin-top:10px">היום יגיעו חיזוקים בשעות:</div>
         <div class="times" id="times"></div>
       </div>
@@ -266,6 +282,7 @@ img.ms{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
     <button class="tab" data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg>הגדרות</button>
   </nav>
 
+  <div class="wsheet" id="wsheet"><div class="wback" id="wback"></div><div class="wpanel" role="dialog" aria-label="שעות החיזוקים"><div class="grab"></div><div class="whead"><b>שעות החיזוקים</b><button class="btn main sm" id="wDone">סיום</button></div><div class="wlabels"><span>משעה</span><span>עד שעה</span></div><div class="wheels"><div class="band"></div><div class="wcol" id="wFrom" aria-label="משעה"></div><div class="wcol" id="wTo" aria-label="עד שעה"></div></div><div class="sub wsum" id="wSum"></div></div></div>
   <div class="toast" id="toast"></div>
 </div>
 <script type="module" src="app.js"></script>

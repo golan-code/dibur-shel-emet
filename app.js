@@ -181,7 +181,7 @@ function renderSet(){
   $("credits").innerHTML=IMGS.map(im=>`<div class="sub" style="padding:3px 0">${esc(im.he)} – ${esc(im.a)} · ${esc(im.lic)} · <a href="${esc(im.src)}" target="_blank" rel="noopener">מקור</a></div>`).join("")+(MANDS.length?`<div class="sub" style="padding:3px 0">המנדלות המצוירות נוצרו בעזרת בינה מלאכותית (Gemini)</div>`:"");
   $("freq").innerHTML=[[1,"כל שעה"],[2,"כל שעתיים"],[3,"כל 3 שעות"],[4,"כל 4 שעות"],[24,"פעם ביום"]].map(([v,l])=>`<button class="chip${st.freq===v?" on":""}" data-f="${v}">${l}</button>`).join("");
   const opt=sel=>Array.from({length:24},(_,h)=>`<option value="${h}"${h===sel?" selected":""}>${String(h).padStart(2,"0")}:00</option>`).join("");
-  $("from").innerHTML=opt(st.from);$("to").innerHTML=opt(st.to);$("on").checked=st.on;$("shabbat").checked=st.shabbat;
+  $("fromBtn").textContent=String(st.from).padStart(2,"0")+":00";$("toBtn").textContent=String(st.to).padStart(2,"0")+":00";$("from").innerHTML=opt(st.from);$("to").innerHTML=opt(st.to);$("on").checked=st.on;$("shabbat").checked=st.shabbat;
   $("times").innerHTML=st.on?hrs().map(h=>`<b>${String(h).padStart(2,"0")}:00</b>`).join(""):`<span class="sub">ההתראות כבויות</span>`;
   $("adminBtn").innerHTML=isAdmin?`ניהול הקדשות${PENDING?` <span class="badge">${PENDING} ממתינות</span>`:""}`:"כניסת מנהל";
 }
@@ -337,6 +337,15 @@ $("to").onchange=e=>{st.to=+e.target.value;if(st.to<st.from)st.from=st.to;save()
 $("on").onchange=e=>{st.on=e.target.checked;save();renderSet()};
 $("shabbat").onchange=e=>{st.shabbat=e.target.checked;save()};
 $("demoBtn").onclick=pop;
+// גלגל שעות כמו בשעון של האייפון (מצויר בקוד, נראה אותו דבר גם באנדרואיד)
+{const RH=40,hh=h=>String(h).padStart(2,"0")+":00",val=el=>Math.max(0,Math.min(23,Math.round(el.scrollTop/RH)));
+  const paint=el=>{const t=el.scrollTop;el.querySelectorAll("div").forEach((d,h)=>{const x=Math.max(-3,Math.min(3,(h*RH-t)/RH));d.style.transform=`rotateX(${-x*22}deg) scale(${1-Math.abs(x)*.08})`;d.classList.toggle("sel",Math.abs(x)<.5)})};
+  const sum=()=>{const f=val($("wFrom")),t=val($("wTo"));$("wSum").textContent=t<f?"שעת הסיום לפני שעת ההתחלה, נתקן לבד":`חיזוקים בין ${hh(f)} ל-${hh(t)}`};
+  const build=(el,v)=>{el.innerHTML=Array.from({length:24},(_,h)=>`<div data-h="${h}">${hh(h)}</div>`).join("");el.scrollTop=v*RH;paint(el);
+    el.onscroll=()=>{requestAnimationFrame(()=>paint(el));sum()};el.onclick=e=>{const d=e.target.closest("[data-h]");if(d)el.scrollTo({top:+d.dataset.h*RH,behavior:"smooth"})}};
+  const open=()=>{$("wsheet").classList.add("on");build($("wFrom"),st.from);build($("wTo"),st.to);sum()};
+  const close=()=>{if(!$("wsheet").classList.contains("on"))return;st.from=val($("wFrom"));st.to=val($("wTo"));if(st.to<st.from)st.to=st.from;save();$("wsheet").classList.remove("on");renderSet()};
+  $("fromBtn").onclick=open;$("toBtn").onclick=open;$("wDone").onclick=close;$("wback").onclick=close}
 $("adminBtn").onclick=()=>isAdmin?go("admin"):go("login");
 $("gLogin").onclick=async()=>{if(!auth){toast("אין חיבור לשרת");return}const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(er){if(er.code==="auth/popup-blocked"||er.code==="auth/operation-not-supported-in-this-environment")await signInWithRedirect(auth,p);else if(er.code!=="auth/popup-closed-by-user")toast("הכניסה נכשלה")}};
 $("loginBack").onclick=()=>go("set");
