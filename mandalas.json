@@ -1,52 +1,52 @@
 [
 {
-"f": "mandalas/m01.jpg",
-"s": "mandalas/m01s.jpg",
+"f": "mandalas/m01.jpg?v=2",
+"s": "mandalas/m01s.jpg?v=2",
 "he": "רימונים",
 "t": "שמחה",
 "c": 0
 },
 {
-"f": "mandalas/m02.jpg",
-"s": "mandalas/m02s.jpg",
+"f": "mandalas/m02.jpg?v=2",
+"s": "mandalas/m02s.jpg?v=2",
 "he": "ענבים וגביעים",
 "t": "שמחה",
 "c": 0
 },
 {
-"f": "mandalas/m03.jpg",
-"s": "mandalas/m03s.jpg",
+"f": "mandalas/m03.jpg?v=2",
+"s": "mandalas/m03s.jpg?v=2",
 "he": "עץ זית",
 "t": "אמונה וביטחון",
-"c": 0.3
+"c": 0.375
 },
 {
-"f": "mandalas/m04.jpg",
-"s": "mandalas/m04s.jpg",
+"f": "mandalas/m04.jpg?v=2",
+"s": "mandalas/m04s.jpg?v=2",
 "he": "זריחה",
 "t": "תקווה ותשובה",
 "c": 0
 },
 {
-"f": "mandalas/m05.jpg",
-"s": "mandalas/m05s.jpg",
+"f": "mandalas/m05.jpg?v=2",
+"s": "mandalas/m05s.jpg?v=2",
 "he": "לילה בשדה",
 "t": "התבודדות ותפילה",
-"c": 0.11
+"c": 0.1535
 },
 {
-"f": "mandalas/m06.jpg",
-"s": "mandalas/m06s.jpg",
+"f": "mandalas/m06.jpg?v=2",
+"s": "mandalas/m06s.jpg?v=2",
 "he": "מעיין ושושנים",
 "t": "אמת",
 "c": 0
 },
 {
-"f": "mandalas/m07.jpg",
-"s": "mandalas/m07s.jpg",
+"f": "mandalas/m07.jpg?v=2",
+"s": "mandalas/m07s.jpg?v=2",
 "he": "ירושלים – מגדל דוד",
 "t": "אהבת ישראל|ארץ ישראל",
-"c": 0.19
+"c": 0.2165
 },
 {
 "f": "mandalas/m08.jpg",
@@ -77,11 +77,11 @@
 "c": 0.2
 },
 {
-"f": "mandalas/m12.jpg",
-"s": "mandalas/m12s.jpg",
+"f": "mandalas/m12.jpg?v=2",
+"s": "mandalas/m12s.jpg?v=2",
 "he": "ציון הבעל שם טוב במז׳יבוז׳",
 "t": "",
-"c": 0.19
+"c": 0.1949
 },
 {
 "f": "mandalas/m13.jpg",
